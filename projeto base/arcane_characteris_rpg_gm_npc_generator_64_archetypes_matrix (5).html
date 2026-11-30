@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcane Characteris | NPC Generator & 64 Archetypes Matrix</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            choler: { DEFAULT: '#dc2626', light: '#f87171', dark: '#991b1b', bg: '#450a0a' },
+            sanguine: { DEFAULT: '#eab308', light: '#fde047', dark: '#854d0e', bg: '#422006' },
+            melancholy: { DEFAULT: '#0284c7', light: '#38bdf8', dark: '#075985', bg: '#0c4a6e' },
+            phlegmatic: { DEFAULT: '#10b981', light: '#34d399', dark: '#065f46', bg: '#064e3b' },
+            rpg: {
+              bg: '#0a0d14',
+              panel: '#121824',
+              border: '#232d42',
+              accent: '#d97706',
+              text: '#e2e8f0'
+            }
+          },
+          fontFamily: {
+            cinzel: ['Cinzel', 'serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- React & ReactDOM UMD -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX compilation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+  <style>
+    body {
+      background-color: #0a0d14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(217, 119, 6, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(2, 132, 199, 0.08) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+    
+    h1, h2, h3, h4, .font-rpg {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a0d14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #232d42;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #d97706;
+    }
+
+    /* Temperament Glows */
+    .glow-Colérico, .glow-Choleric { box-shadow: 0 0 15px -3px rgba(220, 38, 38, 0.35); border-color: rgba(220, 38, 38, 0.6); }
+    .glow-Sanguíneo, .glow-Sanguine { box-shadow: 0 0 15px -3px rgba(234, 179, 8, 0.35); border-color: rgba(234, 179, 8, 0.6); }
+    .glow-Melancólico, .glow-Melancholic { box-shadow: 0 0 15px -3px rgba(2, 132, 199, 0.35); border-color: rgba(2, 132, 199, 0.6); }
+    .glow-Fleumático, .glow-Phlegmatic { box-shadow: 0 0 15px -3px rgba(16, 185, 129, 0.35); border-color: rgba(16, 185, 129, 0.6); }
+  </style>
+</head>
+<body class="min-h-screen text-slate-200 antialiased selection:bg-amber-600 selection:text-white">
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- BILINGUAL UI DICTIONARY ---
+    const I18N = {
+      pt: {
+        appTitle: "ARCANE CHARACTERIS",
+        appSubtitle: "Gerador de NPCs & Biblioteca de 64 Arquétipos Únicos",
+        tabGenerator: "🎲 Gerador",
+        tabLibrary: "🏛️ 64 Arquétipos",
+        tabSaved: "📜 Meus NPCs",
+        langBtn: "🇺🇸 English",
+        systemAgnosticBadge: "🌐 Agnóstico a Sistemas",
+
+        // Controls
+        paramsTitle: "🛠️ Parâmetros do NPC",
+        randomizeBtn: "🎲 Sortear Tudo (Probabilidade Real)",
+        nameLabel: "Nome do NPC",
+        roleLabel: "Papel / Ocupação / Cargo",
+        rolePlaceholder: "Ex: Capitão da Guarda, Netrunner, Detetive, Sumo Sacerdote...",
+        archetypeSelectLabel: "Arquétipo de Personalidade (64 Opções)",
+        rarityLabel: "Frequência no Mundo Real",
+        notesLabel: "Anotações do Mestre",
+        notesPlaceholder: "Ganchos de história, marcas visuais, segredos de campanha...",
+        saveBtn: "💾 Salvar NPC",
+        copyMdBtn: "📋 MD",
+
+        // Card & Scenarios
+        archetypeBase: "Estilo & Perfil:",
+        mottoLabel: "Lema:",
+        traitsLabel: "Traços:",
+        reactionMatrixTitle: "⚡ Matriz Comportamental (Prompts de Interpretação)",
+        scenEncounter: "🤝 Primeiro Encontro / Primeira Impressão",
+        scenBetrayal: "🗡️ Reação à Traição / Engano",
+        scenPressure: "🔥 Sob Pressão / Crise",
+        scenBribe: "💰 Reação a Suborno / Negociação",
+        secretMotivation: "🔮 Motivação Secreta / Impulso Central",
+        roleplayTip: "🎭 Dica de Interpretação para o Mestre",
+
+        // Library
+        libTitle: "🏛️ Biblioteca dos 64 Arquétipos de Personalidade",
+        libDesc: "Matriz completa com os 64 perfis comportamentais prontos para qualquer cenário de RPG.",
+        searchPlaceholder: "Buscar por título de arquétipo ou palavra-chave...",
+        allTemps: "Todas as Frequências",
+        useBtn: "Usar →",
+
+        // Saved
+        savedTitle: "📜 Tomo de NPCs Criados",
+        savedDesc: "Gerencie, exporte em Markdown para Notion/Obsidian ou baixe em JSON formatado para React Native.",
+        exportJsonBtn: "💾 Exportar JSON (React Native)",
+        emptySavedTitle: "Nenhum NPC salvo ainda.",
+        emptySavedDesc: "Acesse a aba Gerador para criar e guardar seus personagens!",
+        createNowBtn: "Criar NPC Agora",
+
+        // Toasts
+        copiedMdToast: "📋 Ficha em Markdown copiada para a área de transferência!",
+        savedSuccessToast: "📜 NPC salvo em seus tomos com sucesso!",
+        deletedToast: "🗑️ NPC removido.",
+        exportedJsonToast: "💾 Arquivo JSON exportado com sucesso!",
+        loadedLibToast: "⚡ Arquétipo carregado no Gerador!",
+        randomizedToast: "🎲 Novo NPC gerado aleatoriamente com distribuição de frequência real!"
+      },
+      en: {
+        appTitle: "ARCANE CHARACTERIS",
+        appSubtitle: "NPC Generator & 64 Unique Archetypes Library",
+        tabGenerator: "🎲 Generator",
+        tabLibrary: "🏛️ 64 Archetypes",
+        tabSaved: "📜 My NPCs",
+        langBtn: "🇧🇷 Português",
+        systemAgnosticBadge: "🌐 System Agnostic",
+
+        // Controls
+        paramsTitle: "🛠️ NPC Parameters",
+        randomizeBtn: "🎲 Randomize All (Real Odds)",
+        nameLabel: "NPC Name",
+        roleLabel: "Role / Occupation / Title",
+        rolePlaceholder: "e.g., Guard Captain, Netrunner, Detective, High Priest...",
+        archetypeSelectLabel: "Personality Archetype (64 Choices)",
+        rarityLabel: "Real-World Frequency",
+        notesLabel: "GM Notes",
+        notesPlaceholder: "Plot hooks, visual marks, campaign secrets...",
+        saveBtn: "💾 Save NPC",
+        copyMdBtn: "📋 MD",
+
+        // Card & Scenarios
+        archetypeBase: "Profile & Style:",
+        mottoLabel: "Motto:",
+        traitsLabel: "Traits:",
+        reactionMatrixTitle: "⚡ Behavioral Matrix (Roleplay Prompts)",
+        scenEncounter: "🤝 First Encounter / First Impression",
+        scenBetrayal: "🗡️ Reaction to Betrayal / Deception",
+        scenPressure: "🔥 Under Pressure / Crisis Behavior",
+        scenBribe: "💰 Response to Bribe / Negotiation",
+        secretMotivation: "🔮 Secret Motivation / Core Drive",
+        roleplayTip: "🎭 GM Roleplay Tip & Demeanor",
+
+        // Library
+        libTitle: "🏛️ 64 Unique Archetypes Library",
+        libDesc: "Complete matrix with 64 distinct behavioral profiles for any RPG setting.",
+        searchPlaceholder: "Search by archetype title or keyword...",
+        allTemps: "All Frequencies",
+        useBtn: "Use →",
+
+        // Saved
+        savedTitle: "📜 Saved NPC Tome",
+        savedDesc: "Manage, export to Markdown for Notion/Obsidian, or download JSON formatted for React Native.",
+        exportJsonBtn: "💾 Export JSON (React Native)",
+        emptySavedTitle: "No saved NPCs yet.",
+        emptySavedDesc: "Go to the Generator tab to create and save your characters!",
+        createNowBtn: "Create NPC Now",
+
+        // Toasts
+        copiedMdToast: "📋 Markdown sheet copied to clipboard!",
+        savedSuccessToast: "📜 NPC successfully saved to your tome!",
+        deletedToast: "🗑️ NPC removed.",
+        exportedJsonToast: "💾 JSON file exported successfully!",
+        loadedLibToast: "⚡ Archetype loaded into Generator!",
+        randomizedToast: "🎲 New random NPC generated with real-world probability distribution!"
+      }
+    };
+
+    // --- TEMPERAMENTS DATA (INTERNAL COLOR STYLING & CORE TRAITS) ---
+    const TEMPERAMENTS = {
+      "Colérico": {
+        key: "Colérico",
+        border: "border-red-500/50",
+        bgBadge: "bg-red-950/80 text-red-200 border-red-700",
+        glow: "glow-Colérico",
+        motto: {
+          pt: "Ação imediata, domínio e objetivos claros.",
+          en: "Immediate action, dominance, and clear objectives."
+        },
+        traits: {
+          pt: "Determinado, impulsivo, prático, dominante, impaciente.",
+          en: "Determined, impulsive, practical, dominant, impatient."
+        }
+      },
+      "Sanguíneo": {
+        key: "Sanguíneo",
+        border: "border-amber-400/50",
+        bgBadge: "bg-amber-950/80 text-amber-200 border-amber-600",
+        glow: "glow-Sanguíneo",
+        motto: {
+          pt: "Conexão humana, entusiasmo e adaptação viva.",
+          en: "Human connection, enthusiasm, and vivid adaptation."
+        },
+        traits: {
+          pt: "Carismático, comunicativo, inconstante, otimista, expressivo.",
+          en: "Charismatic, communicative, mercurial, optimistic, expressive."
+        }
+      },
+      "Melancólico": {
+        key: "Melancólico",
+        border: "border-sky-500/50",
+        bgBadge: "bg-sky-950/80 text-sky-200 border-sky-700",
+        glow: "glow-Melancólico",
+        motto: {
+          pt: "Análise profunda, perfeccionismo e significado.",
+          en: "Deep analysis, perfectionism, and meaning."
+        },
+        traits: {
+          pt: "Meticuloso, analítico, leal, cauteloso, reservado.",
+          en: "Meticulous, analytical, loyal, cautious, reserved."
+        }
+      },
+      "Fleumático": {
+        key: "Fleumático",
+        border: "border-emerald-500/50",
+        bgBadge: "bg-emerald-950/80 text-emerald-200 border-emerald-700",
+        glow: "glow-Fleumático",
+        motto: {
+          pt: "Paz, paciência e estabilidade inabalável.",
+          en: "Peace, patience, and unshakeable stability."
+        },
+        traits: {
+          pt: "Calmo, diplomático, constante, pacífico, reservado.",
+          en: "Calm, diplomatic, steadfast, peaceful, reserved."
+        }
+      }
+    };
+
+    // --- MBTI TYPES DATA WITH REAL-WORLD FREQUENCY WEIGHTS ---
+    const MBTI_TYPES = {
+      "ISFJ": { weight: 13.8, name: { pt: "Protetor", en: "Defender" }, group: "SJ", desc: { pt: "Defensor leal, focado no bem-estar comunitário.", en: "Loyal defender focused on community well-being." } },
+      "ESFJ": { weight: 12.3, name: { pt: "Hospedeiro", en: "Consul" }, group: "SJ", desc: { pt: "Provedor social e harmonizador de redes.", en: "Social provider and harmony builder." } },
+      "ISTJ": { weight: 11.6, name: { pt: "Guardião", en: "Logistician" }, group: "SJ", desc: { pt: "Cumpridor do dever, focado na ordem e tradição.", en: "Duty-bound, focused on order and tradition." } },
+      "ISFP": { weight: 8.8, name: { pt: "Artista", en: "Adventurer" }, group: "SP", desc: { pt: "Explorador estético, guiado pelo momento.", en: "Aesthetic explorer guided by the moment." } },
+      "ESTJ": { weight: 8.7, name: { pt: "Magistrado", en: "Executive" }, group: "SJ", desc: { pt: "Organizador rigoroso e executor das leis.", en: "Rigorous organizer and law enforcer." } },
+      "ESFP": { weight: 8.5, name: { pt: "Performático", en: "Entertainer" }, group: "SP", desc: { pt: "Encantador espontâneo e dramático.", en: "Spontaneous and dramatic charmer." } },
+      "ENFP": { weight: 8.1, name: { pt: "Arauto", en: "Campaigner" }, group: "NF", desc: { pt: "Espírito livre, entusiasta por possibilidades.", en: "Free spirit enthusiastic about possibilities." } },
+      "ISTP": { weight: 5.4, name: { pt: "Virtuoso", en: "Virtuoso" }, group: "SP", desc: { pt: "Mestre em ferramentas e táticas pragmáticas.", en: "Master of tools and practical tactics." } },
+      "INFP": { weight: 4.4, name: { pt: "Poeta / Mago", en: "Mediator" }, group: "NF", desc: { pt: "Sonhador empático, leal a valores internos.", en: "Empathetic dreamer loyal to core values." } },
+      "ESTP": { weight: 4.3, name: { pt: "Mercenário", en: "Entrepreneur" }, group: "SP", desc: { pt: "Oportunista corajoso, perito em riscos rápidos.", en: "Bold opportunist, expert in quick risks." } },
+      "INTP": { weight: 3.3, name: { pt: "Lógico", en: "Logician" }, group: "NT", desc: { pt: "Pensador teórico, focado em sistemas e verdades.", en: "Theoretical thinker focused on systems and truths." } },
+      "ENTP": { weight: 3.2, name: { pt: "Inovador", en: "Debater" }, group: "NT", desc: { pt: "Debatedor perspicaz e questionador de dogmas.", en: "Sharp debater and challenger of dogmas." } },
+      "ENFJ": { weight: 2.5, name: { pt: "Guia", en: "Protagonist" }, group: "NF", desc: { pt: "Líder inspirador, focado na união do grupo.", en: "Inspiring leader focused on unifying others." } },
+      "INTJ": { weight: 2.1, name: { pt: "Arquiteto", en: "Architect" }, group: "NT", desc: { pt: "Estrategista visionário, lógico e autônomo.", en: "Visionary strategist, logical and highly autonomous." } },
+      "ENTJ": { weight: 1.8, name: { pt: "Comandante", en: "Commander" }, group: "NT", desc: { pt: "Líder assertivo, focado em eficiência e poder.", en: "Assertive leader focused on efficiency and power." } },
+      "INFJ": { weight: 1.5, name: { pt: "Conselheiro", en: "Advocate" }, group: "NF", desc: { pt: "Místico idealista, guiado por convicções morais.", en: "Idealistic mystic guided by moral convictions." } }
+    };
+
+    // --- RARITY & FREQUENCY HELPERS ---
+    function getRarityInfo(mbtiKey, lang = 'pt') {
+      const weight = MBTI_TYPES[mbtiKey]?.weight || 5.0;
+      const archetypeChance = (weight / 4).toFixed(2); // 4 variations per MBTI type
+      let tier = { pt: "Incomum", en: "Uncommon", badgeClass: "bg-amber-950/80 text-amber-300 border-amber-600" };
+
+      if (weight >= 10.0) {
+        tier = { pt: "Muito Comum", en: "Very Common", badgeClass: "bg-emerald-950/80 text-emerald-300 border-emerald-600" };
+      } else if (weight >= 5.0) {
+        tier = { pt: "Comum", en: "Common", badgeClass: "bg-teal-950/80 text-teal-300 border-teal-600" };
+      } else if (weight >= 2.5) {
+        tier = { pt: "Incomum", en: "Uncommon", badgeClass: "bg-amber-950/80 text-amber-300 border-amber-600" };
+      } else if (weight >= 1.8) {
+        tier = { pt: "Raro", en: "Rare", badgeClass: "bg-purple-950/80 text-purple-300 border-purple-600" };
+      } else {
+        tier = { pt: "Muito Raro", en: "Very Rare", badgeClass: "bg-rose-950/80 text-rose-300 border-rose-600 font-bold" };
+      }
+      return { weight, archetypeChance, tier: tier[lang], badgeClass: tier.badgeClass };
+    }
+
+    // Weighted Probability Selection based on Real-World MBTI percentages
+    function getRandomWeightedMbti() {
+      const keys = Object.keys(MBTI_TYPES);
+      const totalWeight = keys.reduce((sum, key) => sum + MBTI_TYPES[key].weight, 0);
+      let randomNum = Math.random() * totalWeight;
+      for (const key of keys) {
+        if (randomNum < MBTI_TYPES[key].weight) {
+          return key;
+        }
+        randomNum -= MBTI_TYPES[key].weight;
+      }
+      return keys[0];
+    }
+
+    // SYSTEM-AGNOSTIC ROLES & NAMES
+    const SYSTEM_ROLES = [
+      "Capitão / Comandante", "Investigador / Detetive", "Mercador / Fixer", "Estrategista / Vizir",
+      "Infiltrador / Espião", "Dono de Taverna / Contato", "Cientista / Erudito", "Líder Mercenário",
+      "Conselheiro Espiritual", "Diplomata / Embaixador", "Engenheiro / Técnico", "Navegador / Piloto"
+    ];
+
+    const NAMES_POOL = [
+      "Vance Sterling", "Kaelen Drake", "Evelyn Thorne", "Roderick Cross", "Aria Vance", "Jax Mercer",
+      "Aurelia Frost", "Dante Black", "Soren Nightshade", "Valerius Kane", "Celeste Vesper", "Morgath Iron",
+      "Balthazar Stone", "Sable Shadow", "Elena Ross", "Victor Vance", "Kira Sol", "Marcus Flint"
+    ];
+
+    // --- FULL 64 ARCHETYPES DATA MATRIX (PT & EN) ---
+    const ARCHETYPE_TITLES = {
+      "INTJ": {
+        "Colérico": { pt: { title: "O Conquistador Calculista", archetype: "Estrategista Frio" }, en: { title: "The Calculating Conqueror", archetype: "Cold Strategist" } },
+        "Sanguíneo": { pt: { title: "O Visionário Audaz", archetype: "Inovador Entusiasta" }, en: { title: "The Bold Visionary", archetype: "Enthusiastic Innovator" } },
+        "Melancólico": { pt: { title: "O Arquiteto Obcecado", archetype: "Mestre de Planos Sombrios" }, en: { title: "The Obsessive Architect", archetype: "Master of Dark Plans" } },
+        "Fleumático": { pt: { title: "O Observador Silencioso", archetype: "Estrategista Paciente" }, en: { title: "The Silent Observer", archetype: "Patient Strategist" } }
+      },
+      "INTP": {
+        "Colérico": { pt: { title: "O Teórico Agressivo", archetype: "Pesquisador Obstinado" }, en: { title: "The Aggressive Theorist", archetype: "Obstinate Researcher" } },
+        "Sanguíneo": { pt: { title: "O Acadêmico Excêntrico", archetype: "Erudito Caótico" }, en: { title: "The Eccentric Academic", archetype: "Chaotic Scholar" } },
+        "Melancólico": { pt: { title: "O Decifrador Solitário", archetype: "Eremita Analítico" }, en: { title: "The Solitary Decipherer", archetype: "Analytical Hermit" } },
+        "Fleumático": { pt: { title: "O Filósofo Distraído", archetype: "Pensador Calmo" }, en: { title: "The Absent-Minded Philosopher", archetype: "Calm Thinker" } }
+      },
+      "ENTJ": {
+        "Colérico": { pt: { title: "O Imperador Implacável", archetype: "Comandante Absoluto" }, en: { title: "The Relentless Emperor", archetype: "Absolute Commander" } },
+        "Sanguíneo": { pt: { title: "O Líder Carismático", archetype: "Orador Dominante" }, en: { title: "The Charismatic Leader", archetype: "Dominant Orator" } },
+        "Melancólico": { pt: { title: "O Perfeccionista Político", archetype: "Estrategista de Estado" }, en: { title: "The Political Perfectionist", archetype: "State Strategist" } },
+        "Fleumático": { pt: { title: "O Governante Inabalável", archetype: "Administrador Firme" }, en: { title: "The Unshakable Ruler", archetype: "Steadfast Administrator" } }
+      },
+      "ENTP": {
+        "Colérico": { pt: { title: "O Provocador Dominante", archetype: "Debatedor Agressivo" }, en: { title: "The Dominant Provocateur", archetype: "Aggressive Debater" } },
+        "Sanguíneo": { pt: { title: "O Visionário Caótico", archetype: "Trapaceiro Genial" }, en: { title: "The Chaotic Visionary", archetype: "Genius Trickster" } },
+        "Melancólico": { pt: { title: "O Crítico Sarcástico", archetype: "Estrategista Cético" }, en: { title: "The Sarcastic Critic", archetype: "Skeptical Strategist" } },
+        "Fleumático": { pt: { title: "O Negociador Descontraído", archetype: "Ideador Pragmático" }, en: { title: "The Laid-back Negotiator", archetype: "Pragmatic Idea Generator" } }
+      },
+      "INFJ": {
+        "Colérico": { pt: { title: "O Cruzado Idealista", archetype: "Inquisidor Moral" }, en: { title: "The Idealistic Crusader", archetype: "Moral Inquisitor" } },
+        "Sanguíneo": { pt: { title: "O Guia Inspirador", archetype: "Místico Empático" }, en: { title: "The Inspiring Guide", archetype: "Empathetic Mystic" } },
+        "Melancólico": { pt: { title: "O Profeta Trágico", archetype: "Guardião de Destinos" }, en: { title: "The Tragic Prophet", archetype: "Guardian of Fates" } },
+        "Fleumático": { pt: { title: "O Mentor Paciente", archetype: "Conselheiro Silencioso" }, en: { title: "The Patient Mentor", archetype: "Silent Counselor" } }
+      },
+      "INFP": {
+        "Colérico": { pt: { title: "O Defensor Feroz", archetype: "Protetor Reativo" }, en: { title: "The Fierce Defender", archetype: "Reactive Protector" } },
+        "Sanguíneo": { pt: { title: "O Sonhador Entusiasta", archetype: "Contador de Histórias" }, en: { title: "The Enthusiastic Dreamer", archetype: "Passionate Storyteller" } },
+        "Melancólico": { pt: { title: "O Poeta Sombrio", archetype: "Idealista Melancólico" }, en: { title: "The Dark Poet", archetype: "Melancholic Idealist" } },
+        "Fleumático": { pt: { title: "O Espírito Sereno", archetype: "Guardião Tranquilo" }, en: { title: "The Serene Spirit", archetype: "Tranquil Guardian" } }
+      },
+      "ENFJ": {
+        "Colérico": { pt: { title: "O Reformador Exigente", archetype: "Líder de Causa" }, en: { title: "The Demanding Reformer", archetype: "Cause Leader" } },
+        "Sanguíneo": { pt: { title: "O Farol Comunitário", archetype: "Unificador Inspirador" }, en: { title: "The Community Beacon", archetype: "Inspiring Unifier" } },
+        "Melancólico": { pt: { title: "O Protetor Atormentado", archetype: "Guardião Leal" }, en: { title: "The Tormented Protector", archetype: "Loyal Guardian" } },
+        "Fleumático": { pt: { title: "O Diplomata Pacifista", archetype: "Mediador Harmônico" }, en: { title: "The Pacifist Diplomat", archetype: "Harmonic Mediator" } }
+      },
+      "ENFP": {
+        "Colérico": { pt: { title: "O Catalisador Audaz", archetype: "Líder Rebelde" }, en: { title: "The Bold Catalyst", archetype: "Rebel Leader" } },
+        "Sanguíneo": { pt: { title: "O Espírito Indomável", archetype: "Explorador Entusiasta" }, en: { title: "The Indomitable Spirit", archetype: "Enthusiastic Explorer" } },
+        "Melancólico": { pt: { title: "O Buscador Nostálgico", archetype: "Idealista Melancólico" }, en: { title: "The Nostalgic Seeker", archetype: "Melancholic Idealist" } },
+        "Fleumático": { pt: { title: "O Nômade Descontraído", archetype: "Viajante Amigável" }, en: { title: "The Laid-back Nomad", archetype: "Friendly Wanderer" } }
+      },
+      "ISTJ": {
+        "Colérico": { pt: { title: "O Executor da Ordem", archetype: "Comandante Rígido" }, en: { title: "The Order Enforcer", archetype: "Rigid Commander" } },
+        "Sanguíneo": { pt: { title: "O Guardião Sociável", archetype: "Administrador Popular" }, en: { title: "The Sociable Keeper", archetype: "Popular Administrator" } },
+        "Melancólico": { pt: { title: "O Arquivista Obcecado", archetype: "Preservador Tradicional" }, en: { title: "The Obsessive Archivist", archetype: "Traditional Preserver" } },
+        "Fleumático": { pt: { title: "O Sentinela Inabalável", archetype: "Guarda Metódico" }, en: { title: "The Unshakable Sentinel", archetype: "Methodical Guard" } }
+      },
+      "ISFJ": {
+        "Colérico": { pt: { title: "O Protetor Proativo", archetype: "Defensor Combatente" }, en: { title: "The Proactive Defender", archetype: "Combatant Shield" } },
+        "Sanguíneo": { pt: { title: "O Provedor Acolhedor", archetype: "Cuidador Caloroso" }, en: { title: "The Welcoming Provider", archetype: "Warm Caregiver" } },
+        "Melancólico": { pt: { title: "O Guardião da Memória", archetype: "Defensor Devoto" }, en: { title: "The Keeper of Memory", archetype: "Devout Protector" } },
+        "Fleumático": { pt: { title: "O Pilar Silencioso", archetype: "Servo Resiliente" }, en: { title: "The Silent Pillar", archetype: "Resilient Servant" } }
+      },
+      "ESTJ": {
+        "Colérico": { pt: { title: "O Comandante de Ferro", archetype: "Diretor Implacável" }, en: { title: "The Iron Commander", archetype: "Relentless Executive" } },
+        "Sanguíneo": { pt: { title: "O Organizador Dinâmico", archetype: "Líder Operacional" }, en: { title: "The Dynamic Organizer", archetype: "Operational Leader" } },
+        "Melancólico": { pt: { title: "O Burocrata Exato", archetype: "Inspetor Rigoroso" }, en: { title: "The Exact Bureaucrat", archetype: "Rigorous Inspector" } },
+        "Fleumático": { pt: { title: "O Administrador Estável", archetype: "Gestor Metódico" }, en: { title: "The Stable Administrator", archetype: "Methodical Manager" } }
+      },
+      "ESFJ": {
+        "Colérico": { pt: { title: "O Patriarca Rígido", archetype: "Líder Comunitário Firme" }, en: { title: "The Stern Patriarch", archetype: "Firm Community Head" } },
+        "Sanguíneo": { pt: { title: "O Anfitrião Lendário", archetype: "Conector Social" }, en: { title: "The Legendary Host", archetype: "Social Connector" } },
+        "Melancólico": { pt: { title: "O Protetor Meticuloso", archetype: "Guardião Zeloso" }, en: { title: "The Meticulous Protector", archetype: "Zealous Guardian" } },
+        "Fleumático": { pt: { title: "O Conciliador Pacífico", archetype: "Ancião Acolhedor" }, en: { title: "The Peaceful Conciliator", archetype: "Welcoming Elder" } }
+      },
+      "ISTP": {
+        "Colérico": { pt: { title: "O Especialista Letal", archetype: "Operativo Direto" }, en: { title: "The Lethal Specialist", archetype: "Direct Operative" } },
+        "Sanguíneo": { pt: { title: "O Engenheiro Audaz", archetype: "Improvisador Tático" }, en: { title: "The Bold Engineer", archetype: "Tactical Improviser" } },
+        "Melancólico": { pt: { title: "O Caçador Frio", archetype: "Rastreante Silencioso" }, en: { title: "The Cold Hunter", archetype: "Silent Tracker" } },
+        "Fleumático": { pt: { title: "O Armeiro Paciente", archetype: "Técnico Imperturbável" }, en: { title: "The Patient Artisan", archetype: "Unflappable Technician" } }
+      },
+      "ISFP": {
+        "Colérico": { pt: { title: "O Duelista Impulsivo", archetype: "Combatente Pragmático" }, en: { title: "The Impulsive Duelist", archetype: "Pragmatic Fighter" } },
+        "Sanguíneo": { pt: { title: "O Artista Livre", archetype: "Explorador Espontâneo" }, en: { title: "The Free Artist", archetype: "Spontaneous Explorer" } },
+        "Melancólico": { pt: { title: "O Solitário Sensível", archetype: "Observador Quieto" }, en: { title: "The Sensitive Loner", archetype: "Quiet Observer" } },
+        "Fleumático": { pt: { title: "O Espírito da Natureza", archetype: "Nômade Pacífico" }, en: { title: "The Naturalist Spirit", archetype: "Peaceful Nomad" } }
+      },
+      "ESTP": {
+        "Colérico": { pt: { title: "O Combatente Agressivo", archetype: "Desafiador Destemido" }, en: { title: "The Aggressive Combatant", archetype: "Fearless Challenger" } },
+        "Sanguíneo": { pt: { title: "O Apostador Extravagante", archetype: "Oportunista Carismático" }, en: { title: "The Extravagant Gambler", archetype: "Charismatic Opportunist" } },
+        "Melancólico": { pt: { title: "O Tático Cínico", archetype: "Especialista Pragmático" }, en: { title: "The Cynical Tactician", archetype: "Pragmatic Specialist" } },
+        "Fleumático": { pt: { title: "O Sobrevivente Relaxado", archetype: "Operador Descontraído" }, en: { title: "The Relaxed Survivor", archetype: "Laid-back Operative" } }
+      },
+      "ESFP": {
+        "Colérico": { pt: { title: "O Performer Dominante", archetype: "Líder de Palco Audaz" }, en: { title: "The Dominant Performer", archetype: "Bold Stage Leader" } },
+        "Sanguíneo": { pt: { title: "A Estrela Social", archetype: "Encantador Nato" }, en: { title: "The Social Star", archetype: "Natural Charmer" } },
+        "Melancólico": { pt: { title: "O Artista Trágico", archetype: "Performer Obscuro" }, en: { title: "The Tragic Artist", archetype: "Obscure Performer" } },
+        "Fleumático": { pt: { title: "O Bon-Vivant Pacificador", archetype: "Aproveitador Amável" }, en: { title: "The Peaceful Bon-Vivant", archetype: "Easygoing Hedonist" } }
+      }
+    };
+
+    // FLAT LIST OF ALL 64 NAMED ARCHETYPES
+    const LIST_OF_64_ARCHETYPES = [];
+    Object.keys(MBTI_TYPES).forEach(mbti => {
+      Object.keys(TEMPERAMENTS).forEach(temp => {
+        const info = ARCHETYPE_TITLES[mbti]?.[temp] || {};
+        LIST_OF_64_ARCHETYPES.push({
+          id: `${mbti}_${temp}`,
+          mbti,
+          temperament: temp,
+          pt: info.pt || { title: `${mbti} ${temp}`, archetype: "Arquétipo" },
+          en: info.en || { title: `${mbti} ${temp}`, archetype: "Archetype" }
+        });
+      });
+    });
+
+    // --- UNIQUE CROSS-MATRIX PROFILE ENGINE (64 DISTINCT PROFILES) ---
+    function getArchetypeProfile(mbti, temperament, lang = 'pt') {
+      const isPt = lang === 'pt';
+      const group = MBTI_TYPES[mbti]?.group || "NT"; // NT, NF, SJ, SP
+      const isExtra = mbti.includes('E');
+      const isJudger = mbti.includes('J');
+      const orientKey = `${isExtra ? 'E' : 'I'}${isJudger ? 'J' : 'P'}`; // EJ, EP, IJ, IP
+
+      // 16 Core Philosophy Axes (Cognitive Group x Temperament)
+      const corePhilosophy = {
+        NT: {
+          "Colérico": {
+            pt: "Conquista intelectual e domínio estratégico absoluto sobre sistemas e rivais",
+            en: "Intellectual conquest and absolute strategic mastery over systems and rivals"
+          },
+          "Sanguíneo": {
+            pt: "Experimentação ousada, quebra de paradigmas e persuasão brilhante",
+            en: "Bold experimentation, paradigm-breaking, and brilliant persuasion"
+          },
+          "Melancólico": {
+            pt: "Perfeição teórica, arquitetura de planos infalíveis e rigor lógico implacável",
+            en: "Theoretical perfection, infallible blueprint architecture, and relentless logical rigor"
+          },
+          "Fleumático": {
+            pt: "Observação distanciada, síntese fria de padrões e autonomia silenciosa",
+            en: "Detached observation, cold pattern synthesis, and quiet autonomy"
+          }
+        },
+        NF: {
+          "Colérico": {
+            pt: "Cruzada apaixonada por um ideal elevado e mobilização intensa de pessoas",
+            en: "Passionate crusade for a high ideal and intense mobilization of people"
+          },
+          "Sanguíneo": {
+            pt: "Inspiração contagiante, conexões profundas e busca por significado vivo",
+            en: "Contagious inspiration, deep human bonds, and pursuit of living meaning"
+          },
+          "Melancólico": {
+            pt: "Devoção introspectiva a valores profundos, simbolismo e redenção pessoal",
+            en: "Introspective devotion to deep values, symbolism, and personal redemption"
+          },
+          "Fleumático": {
+            pt: "Empatia serena, mediação de conflitos e preservação da harmonia moral",
+            en: "Serene empathy, conflict mediation, and preservation of moral harmony"
+          }
+        },
+        SJ: {
+          "Colérico": {
+            pt: "Imposição rigorosa da ordem, hierarquia clara e execução implacável do dever",
+            en: "Strict enforcement of order, clear hierarchy, and relentless execution of duty"
+          },
+          "Sanguíneo": {
+            pt: "Hospitalidade estruturada, proteção ativa da comunidade e coesão social",
+            en: "Structured hospitality, active community protection, and social cohesion"
+          },
+          "Melancólico": {
+            pt: "Preservação meticulosa de tradições, registros e protocolos inegociáveis",
+            en: "Meticulous preservation of traditions, records, and non-negotiable protocols"
+          },
+          "Fleumático": {
+            pt: "Estabilidade inabalável, constância confiável e resistência paciente ao caos",
+            en: "Unshakeable stability, reliable constancy, and patient resistance to chaos"
+          }
+        },
+        SP: {
+          "Colérico": {
+            pt: "Ação tática imediata, audácia física e domínio prático do terreno",
+            en: "Immediate tactical action, physical boldness, and practical mastery of terrain"
+          },
+          "Sanguíneo": {
+            pt: "Improviso carismático, busca por adrenalina e aproveitamento total do agora",
+            en: "Charismatic improvisation, thrill-seeking, and total mastery of the present moment"
+          },
+          "Melancólico": {
+            pt: "Precisão técnica artesanal, leitura fria de riscos e independência pragmática",
+            en: "Artisanal technical precision, cold risk assessment, and pragmatic independence"
+          },
+          "Fleumático": {
+            pt: "Adaptação fluida sem alarde, economia de esforços e sobrevivência tranquila",
+            en: "Fluid adaptation without fuss, economy of effort, and effortless survival"
+          }
+        }
+      };
+
+      // 4 Execution Nuances (E/I x J/P) -> 16 x 4 = 64 Unique Mottos
+      const executionNuance = {
+        EJ: {
+          pt: "expressa por meio de comando direto e resultados visíveis.",
+          en: "expressed through direct command and visible results."
+        },
+        EP: {
+          pt: "impulsionada por oportunidades rápidas e movimento constante.",
+          en: "driven by fast opportunities and constant momentum."
+        },
+        IJ: {
+          pt: "cultivada em segredo por meio de preparo metódico e convicção firme.",
+          en: "cultivated in private through methodical preparation and firm conviction."
+        },
+        IP: {
+          pt: "guiada por critérios próprios, independência e adaptação silenciosa.",
+          en: "guided by internal criteria, independence, and silent adaptation."
+        }
+      };
+
+      const groupTraits = {
+        NT: {
+          pt: isExtra ? "visionário, incisivo, estratégico" : "analítico, autônomo, conceitual",
+          en: isExtra ? "visionary, incisive, strategic" : "analytical, autonomous, conceptual"
+        },
+        NF: {
+          pt: isExtra ? "persuasivo, idealista, magnético" : "empático, simbólico, convicto",
+          en: isExtra ? "persuasive, idealistic, magnetic" : "empathetic, symbolic, resolute"
+        },
+        SJ: {
+          pt: isExtra ? "organizador, assertivo, protetor" : "metódico, vigilante, leal",
+          en: isExtra ? "organizing, assertive, protective" : "methodical, vigilant, loyal"
+        },
+        SP: {
+          pt: isExtra ? "audacioso, oportunista, ágil" : "pragmático, observador, técnico",
+          en: isExtra ? "audacious, opportunistic, agile" : "pragmatic, observant, technical"
+        }
+      };
+
+      const baseMotto = corePhilosophy[group][temperament][lang];
+      const suffixMotto = executionNuance[orientKey][lang];
+      const motto = `${baseMotto}, ${suffixMotto}`;
+
+      const baseTempTraits = TEMPERAMENTS[temperament].traits[lang].replace(/\.$/, "");
+      const specificTraits = groupTraits[group][lang];
+      const traits = `${baseTempTraits}, ${specificTraits}.`;
+
+      return { motto, traits };
+    }
+
+    // --- DYNAMIC SCENARIOS ENGINE (CROSS-MATRIX FOR ALL 64 ARCHETYPES) ---
+    function synthesizeScenarios(mbti, temperament, lang = 'pt') {
+      const isPt = lang === 'pt';
+      const group = MBTI_TYPES[mbti]?.group || "NT"; // NT, NF, SJ, SP
+      const isExtra = mbti.includes('E');
+      const isThinker = mbti.includes('T');
+      const isJudger = mbti.includes('J');
+      const isIntuitive = mbti.includes('N');
+      const orientKey = `${isExtra ? 'E' : 'I'}${isJudger ? 'J' : 'P'}`;
+      const pdKey = `${isIntuitive ? 'N' : 'S'}${isThinker ? 'T' : 'F'}`; // NT, NF, ST, SF
+      const tjKey = `${isThinker ? 'T' : 'F'}${isJudger ? 'J' : 'P'}`; // TJ, TP, FJ, FP
+
+      // 1. FIRST ENCOUNTER (Temperament x Cognitive Group x Energy)
+      const encounterMatrix = {
+        "Colérico": {
+          NT: isPt
+            ? `Testa a competência intelectual do grupo logo na primeira frase. ${isExtra ? "Assume o controle da sala e propõe termos diretos sem rodeios." : "Mede cada palavra dos visitantes com olhar cortante antes de revelar qualquer carta."}`
+            : `Tests the party's intellectual competence from the very first sentence. ${isExtra ? "Takes control of the room and lays out blunt terms without small talk." : "Measures every word from the visitors with a razor-sharp gaze before showing any cards."}`,
+          NF: isPt
+            ? `Busca identificar rapidamente a causa e o caráter moral do grupo. ${isExtra ? "Fala com intensidade magnética, desafiando-os a provar seu valor." : "Mantém postura austera, sondando se as intenções do grupo são genuínas ou corruptas."}`
+            : `Quickly probes the party's cause and moral fiber. ${isExtra ? "Speaks with magnetic intensity, challenging them to prove their worth." : "Holds an austere stance, testing whether the party's intentions are genuine or corrupt."}`,
+          SJ: isPt
+            ? `Exige credenciais, respeito às regras locais e clareza de propósito. ${isExtra ? "Impõe autoridade imediata e dita o protocolo do encontro." : "Observa em silêncio rigoroso com a mão próxima ao alarme ou arma."}`
+            : `Demands credentials, respect for local rules, and clarity of purpose. ${isExtra ? "Asserts immediate authority and dictates the meeting's protocol." : "Watches in strict silence with a hand resting near an alarm or weapon."}`,
+          SP: isPt
+            ? `Avalia a postura física, reflexos e nível de perigo real do grupo. ${isExtra ? "Aproxima-se com confiança provocadora e sorriso desafiador." : "Permanece recostado em posição tática vantajosa, pronto para agir ao menor sinal."}`
+            : `Sizes up the party's physical stance, reflexes, and real threat level. ${isExtra ? "Approaches with provocative confidence and a challenging smirk." : "Leans back in an advantageous tactical spot, ready to strike at the slightest sign."}`
+        },
+        "Sanguíneo": {
+          NT: isPt
+            ? `Recebe o grupo com entusiasmo curioso e perguntas engenhosas. ${isExtra ? "Lança ideias audaciosas e teorias enquanto gesticula animadamente." : "Demonstra fascínio genuíno por histórias incomuns e enigmas que o grupo carrega."}`
+            : `Greets the party with curious enthusiasm and clever questions. ${isExtra ? "Throws out bold ideas and theories while gesturing animatedly." : "Shows genuine fascination for unusual tales and mysteries the party brings."}`,
+          NF: isPt
+            ? `Cria rapport imediato com calor humano, histórias envolventes e olhar expressivo. ${isExtra ? "Trata os recém-chegados como velhos aliados destinados a algo grande." : "Ouve com empatia vibrante e compartilha metáforas inspiradoras."}`
+            : `Builds instant rapport with warmth, engaging stories, and expressive eyes. ${isExtra ? "Treats newcomers like old allies destined for something great." : "Listens with vibrant empathy and shares inspiring metaphors."}`,
+          SJ: isPt
+            ? `Oferece hospitalidade calorosa, bebida ou abrigo enquanto coleta novidades locais. ${isExtra ? "Apresenta-se com orgulho e faz questão de conectar o grupo a contatos úteis." : "Mostra-se prestativo e atencioso aos detalhes práticos de conforto do grupo."}`
+            : `Offers warm hospitality, drinks, or shelter while gathering local news. ${isExtra ? "Introduces themselves proudly and eagerly connects the party to useful contacts." : "Appears helpful and attentive to the party's practical comfort."}`,
+          SP: isPt
+            ? `Quebra o gelo com humor ágil, charme despojado e observações perspicazes do ambiente. ${isExtra ? "Transforma a chegada do grupo em um pequeno espetáculo social." : "Sorri de canto e avalia o valor dos equipamentos do grupo com leveza."}`
+            : `Breaks the ice with quick humor, effortless charm, and sharp observations of the room. ${isExtra ? "Turns the party's arrival into a lively social spectacle." : "Smirks lightly while casually appraising the party's gear."}`
+        },
+        "Melancólico": {
+          NT: isPt
+            ? `Mantém distância reservada e analisa inconsistências lógicas no discurso do grupo. ${isExtra ? "Faz perguntas cirúrgicas e céticas antes de conceder credibilidade." : "Observa em silêncio profundo, catalogando cada detalhe como peça de um quebra-cabeça."}`
+            : `Keeps a reserved distance and dissects logical inconsistencies in the party's words. ${isExtra ? "Asks surgical, skeptical questions before granting any credibility." : "Watches in deep silence, cataloging every detail like a piece of a puzzle."}`,
+          NF: isPt
+            ? `Avalia o peso emocional e as cicatrizes que o grupo carrega antes de abrir a guarda. ${isExtra ? "Fala com profundidade poética e cautela melancólica." : "Mantém olhar distante e introspectivo, respondendo apenas ao que julga essencial."}`
+            : `Weighs the emotional burden and scars the party carries before lowering their guard. ${isExtra ? "Speaks with poetic depth and melancholic caution." : "Holds a distant, introspective gaze, answering only what feels essential."}`,
+          SJ: isPt
+            ? `Inspeciona minuciosamente trajes, selos, licenças e o cumprimento das normas. ${isExtra ? "Aponta falhas de etiqueta ou irregularidades logo nos primeiros segundos." : "Anota mentalmente cada detalhe e exige justificativas formais para qualquer pedido."}`
+            : `Meticulously inspects attire, seals, permits, and adherence to rules. ${isExtra ? "Points out breaches of etiquette or irregularities within seconds." : "Mentally notes every detail and demands formal justification for any request."}`,
+          SP: isPt
+            ? `Observa de um canto sombreado com atenção silenciosa aos movimentos e ferramentas. ${isExtra ? "Comenta de forma seca e realista sobre os riscos da situação." : "Fala pouco, mantendo postura cautelosa e olhos atentos às saídas do local."}`
+            : `Watches from a shaded corner with quiet focus on movements and tools. ${isExtra ? "Comments dryly and realistically on the immediate risks." : "Speaks sparingly, keeping a cautious stance with eyes on the exits."}`
+        },
+        "Fleumático": {
+          NT: isPt
+            ? `Recebe o grupo com serenidade intelectual e neutralidade desarmante. ${isExtra ? "Conversa de modo calmo e objetivo, explorando possibilidades sem pressa." : "Ouve longamente sem interromper, ponderando cada argumento em silêncio."}`
+            : `Greets the party with intellectual serenity and disarming neutrality. ${isExtra ? "Converses calmly and objectively, exploring angles without haste." : "Listens at length without interrupting, weighing every argument silently."}`,
+          NF: isPt
+            ? `Transmite paz imediata e acolhimento gentil, reduzindo qualquer hostilidade na sala. ${isExtra ? "Busca pontos em comum e tranquiliza o grupo com voz suave." : "Observa com bondade discreta, oferecendo conselhos ponderados quando solicitado."}`
+            : `Radiates immediate peace and gentle welcome, defusing hostility in the room. ${isExtra ? "Seeks common ground and reassures the party in a soothing voice." : "Watches with quiet kindness, offering thoughtful counsel when asked."}`,
+          SJ: isPt
+            ? `Atende o grupo de maneira cortês, metódica e rigorosamente dentro da rotina. ${isExtra ? "Mantém o ritmo estável da conversa e garante que todos sejam ouvidos." : "Cumpre seu papel com paciência inabalável, sem demonstrar surpresa ou pressa."}`
+            : `Attends to the party courteously, methodically, and strictly within routine. ${isExtra ? "Keeps a steady conversational pace and ensures everyone is heard." : "Fulfills their duty with unshakeable patience, showing neither surprise nor rush."}`,
+          SP: isPt
+            ? `Reage com tranquilidade quase preguiçosa, sem se intimidar com armas ou títulos. ${isExtra ? "Faz um comentário descontraído e adapta-se facilmente ao tom do grupo." : "Permanece relaxado, economizando palavras e gestos até haver motivo real para agir."}`
+            : `Reacts with almost lazy tranquility, unfazed by weapons or grand titles. ${isExtra ? "Drops a relaxed remark and easily adapts to the party's tone." : "Stays completely relaxed, sparing words and motion until action is truly needed."}`
+        }
+      };
+      const encounter = encounterMatrix[temperament][group];
+
+      // 2. REACTION TO BETRAYAL (Temperament x Cognitive Group -> 16 Distinct Reactions)
+      const betrayalMatrix = {
+        "Colérico": {
+          NT: isPt
+            ? `Reage com retaliação fria e estratégica: desmonta primeiro as alianças e recursos do traidor antes de dar o golpe final.`
+            : `Reacts with cold, strategic retaliation: dismantles the traitor's alliances and resources before striking the final blow.`,
+          NF: isPt
+            ? `Explode em fúria justa, marca o traidor como perjuro e transforma sua punição em uma cruzada pessoal implacável.`
+            : `Erupts in righteous fury, brands the traitor an oathbreaker, and turns their punishment into a relentless personal crusade.`,
+          SJ: isPt
+            ? `Invoca imediatamente a lei ou o código local, revoga todos os privilégios e ordena punição exemplar sem apelação.`
+            : `Immediately invokes local law or code, revokes all privileges, and orders swift, exemplary punishment without appeal.`,
+          SP: isPt
+            ? `Parte para o confronto físico direto no mesmo instante, transformando a traição em um duelo ou emboscada imediata.`
+            : `Moves into direct physical confrontation on the spot, turning the betrayal into an immediate duel or ambush.`
+        },
+        "Sanguíneo": {
+          NT: isPt
+            ? `Demonstra incredulidade teatral e logo vira o próprio plano do traidor contra ele para humilhá-lo publicamente.`
+            : `Shows theatrical disbelief, then turns the traitor's own scheme against them for public humiliation.`,
+          NF: isPt
+            ? `Expressa mágoa intensa e ruidosa, mobilizando todos ao redor para isolar socialmente quem quebrou sua confiança.`
+            : `Expresses loud, heartfelt hurt, rallying everyone around to socially isolate the one who broke their trust.`,
+          SJ: isPt
+            ? `Reclama em alto e bom som da quebra de hospitalidade e coloca o traidor na lista negra de todos os contatos locais.`
+            : `Loudly denounces the breach of hospitality and blacklists the traitor across every local contact.`,
+          SP: isPt
+            ? `Ri amargamente do próprio erro de julgamento, vira a mesa e improvisa uma contramedida caótica na hora.`
+            : `Laughs bitterly at their own misjudgment, flips the table, and improvises a chaotic countermove on the spot.`
+        },
+        "Melancólico": {
+          NT: isPt
+            ? `Não demonstra emoção externa alguma; ativa silenciosamente um plano de contingência e arruína o traidor meses depois.`
+            : `Shows zero outward emotion; quietly activates a contingency plan and ruins the traitor months later.`,
+          NF: isPt
+            ? `Recolhe-se em silêncio amargo, gravando a traição na memória como uma mancha moral imperdoável.`
+            : `Withdraws into bitter silence, etching the betrayal into memory as an unforgivable moral stain.`,
+          SJ: isPt
+            ? `Apresenta registros detalhados de cada favor passado e declara a dívida permanentemente selada em inimizade.`
+            : `Produces detailed records of every past favor and declares the debt permanently sealed in enmity.`,
+          SP: isPt
+            ? `Desaparece sem dizer uma palavra e passa a rastrear cada ponto fraco do traidor a partir das sombras.`
+            : `Vanishes without a word and begins stalking the traitor's weak points from the shadows.`
+        },
+        "Fleumático": {
+          NT: isPt
+            ? `Suspira com resignação analítica, descarta o traidor como uma variável defeituosa e corta todo vínculo sem drama.`
+            : `Sighs with analytical resignation, writes off the traitor as a flawed variable, and cuts all ties without drama.`,
+          NF: isPt
+            ? `Afasta-se com decepção serena, recusando qualquer ajuda futura enquanto evita derramamento de sangue inútil.`
+            : `Steps back with quiet disappointment, refusing any future aid while avoiding pointless bloodshed.`,
+          SJ: isPt
+            ? `Tranca as portas com calma, revoga salvo-condutos e deixa que a burocracia ou a guarda cuidem do resto.`
+            : `Calmly locks the doors, revokes safe passage, and lets bureaucracy or the watch handle the rest.`,
+          SP: isPt
+            ? `Dá de ombros com frieza, abandona o traidor à própria sorte no pior momento e segue em frente.`
+            : `Shrugs coldly, leaves the traitor to their fate at the worst possible moment, and walks away.`
+        }
+      };
+      const betrayal = betrayalMatrix[temperament][group];
+
+      // 3. UNDER PRESSURE / CRISIS (Temperament x Decision-Lifestyle TJ/TP/FJ/FP -> 16 Distinct Responses)
+      const pressureMatrix = {
+        "Colérico": {
+          TJ: isPt
+            ? `Late ordens secas, assume o comando absoluto da crise e força um avanço tático decisivo.`
+            : `Barks sharp orders, takes absolute command of the crisis, and forces a decisive tactical push.`,
+          TP: isPt
+            ? `Entra em modo de improviso agressivo, explorando cada brecha na defesa inimiga com velocidade implacável.`
+            : `Shifts into aggressive improvisation, exploiting every gap in enemy defenses with ruthless speed.`,
+          FJ: isPt
+            ? `Inflama os aliados com intensidade feroz, exigindo coesão total e coragem sob fogo cerrado.`
+            : `Rallies allies with fierce intensity, demanding total cohesion and courage under heavy fire.`,
+          FP: isPt
+            ? `Lidera uma resistência furiosa para proteger seus valores ou companheiros a qualquer custo pessoal.`
+            : `Leads a furious stand to protect core values or companions at any personal cost.`
+        },
+        "Sanguíneo": {
+          TJ: isPt
+            ? `Fala rápido para coordenar aliados no calor do momento enquanto improvisa manobras ousadas.`
+            : `Talks fast to coordinate allies in the heat of the moment while improvising bold maneuvers.`,
+          TP: isPt
+            ? `Cresce com a adrenalina, solta provocações e executa blefes ou acrobacias arriscadas sem hesitar.`
+            : `Thrives on adrenaline, cracks jokes, and pulls off risky bluffs or stunts without hesitation.`,
+          FJ: isPt
+            ? `Mantém o moral da equipe vivo com encorajamento dramático, recusando-se a deixar o pânico se espalhar.`
+            : `Keeps team morale alive with dramatic encouragement, refusing to let panic spread.`,
+          FP: isPt
+            ? `Age por puro instinto emocional, fazendo uma aposta ousada e imprevisível para virar o jogo.`
+            : `Acts on sudden emotional instinct, making a daring, unpredictable gamble to turn the tide.`
+        },
+        "Melancólico": {
+          TJ: isPt
+            ? `Foca em protocolos de contingência, calcula probabilidades e aponta a falha estrutural exata da ameaça.`
+            : `Locks onto contingency protocols, calculates probabilities, and pinpoints the exact structural flaw in the threat.`,
+          TP: isPt
+            ? `Congela qualquer emoção externa para dissecar a crise logicamente em busca de uma brecha oculta.`
+            : `Freezes outward emotion to dissect the crisis logically in search of an overlooked loophole.`,
+          FJ: isPt
+            ? `Assume o peso da segurança de todos, sacrificando silenciosamente a própria posição para proteger o grupo.`
+            : `Absorbs the weight of everyone's safety, quietly sacrificing their own position to shield the group.`,
+          FP: isPt
+            ? `Recolhe-se sob alta tensão, hiperfocando em um único objetivo vital até concluí-lo.`
+            : `Retreats inward under heavy strain, hyper-focusing on a single vital objective until it is complete.`
+        },
+        "Fleumático": {
+          TJ: isPt
+            ? `Mantém compostura quase surreal, executando passos metódicos e constantes enquanto outros perdem a cabeça.`
+            : `Maintains eerie composure, executing steady, methodical steps while others lose their heads.`,
+          TP: isPt
+            ? `Economiza energia, espera o caos inicial passar e faz um único movimento certeiro quando a poeira baixa.`
+            : `Conserves energy, waits out the initial chaos, and makes one calm, decisive move when the dust settles.`,
+          FJ: isPt
+            ? `Atua como âncora emocional na tempestade, acalmando aliados em pânico com presença serena e firme.`
+            : `Acts as the emotional anchor in the storm, soothing panicked allies with a calm, steady presence.`,
+          FP: isPt
+            ? `Exibe uma teimosia pacífica inabalável que frustra intimidações e ganha tempo precioso.`
+            : `Displays unshakeable peaceful stubbornness that frustrates intimidation and buys precious time.`
+        }
+      };
+      const pressure = pressureMatrix[temperament][tjKey];
+
+      // 4. RESPONSE TO BRIBE / NEGOTIATION (Perception+Decision x Energy + Temperament -> 32 Distinct Responses)
+      const bribeCore = {
+        NT: isExtra
+          ? (isPt ? "Trata o suborno como investimento estratégico: exige garantias futuras e alavancagem política." : "Treats the bribe as a strategic investment: demands future guarantees and political leverage.")
+          : (isPt ? "Calcula friamente se o ganho compensa o risco lógico; despreza ofertas amadoras." : "Coldly calculates whether the gain outweighs logical risk; despises amateur offers."),
+        NF: isExtra
+          ? (isPt ? "Só aceita se puder redirecionar os recursos para sua causa ou proteger seus protegidos." : "Only accepts if resources can be redirected to their cause or to protect their charges.")
+          : (isPt ? "Recusa ouro que fira sua consciência, mas negocia por segredos, promessas ou redenção." : "Refuses gold that violates conscience, yet negotiates for secrets, vows, or redemption."),
+        ST: isExtra
+          ? (isPt ? "Exige pagamento verificável na hora e cumprimento estrito do acordo firmado." : "Demands verifiable payment on the spot and strict adherence to the agreed terms.")
+          : (isPt ? "Avalia o valor material concreto e o risco legal antes de tocar em qualquer moeda." : "Weighs concrete material value and legal risk before touching a single coin."),
+        SF: isExtra
+          ? (isPt ? "Considera o impacto sobre sua reputação e aliados antes de aceitar qualquer favor." : "Considers the impact on reputation and allies before accepting any favor.")
+          : (isPt ? "Desconfia de dinheiro fácil; prefere trocas baseadas em confiança e ajuda mútua." : "Distrusts easy money; prefers exchanges rooted in trust and mutual aid.")
+      };
+
+      const bribeTemperamentStyle = {
+        "Colérico": isPt ? "Impõe contraproposta agressiva e dita o preço final." : "Issues an aggressive counteroffer and dictates the final price.",
+        "Sanguíneo": isPt ? "Pechincha com charme teatral e tenta arrancar um bônus extra." : "Haggles with theatrical charm and tries to squeeze out an extra bonus.",
+        "Melancólico": isPt ? "Examina cada detalhe em busca de armadilhas ocultas." : "Inspects every detail in search of hidden traps.",
+        "Fleumático": isPt ? "Mantém expressão neutra sem revelar se a oferta agradou." : "Keeps a neutral face without revealing whether the offer pleased them."
+      };
+
+      const bribe = `${bribeCore[pdKey]} ${bribeTemperamentStyle[temperament]}`;
+
+      // 5. SECRET MOTIVATION (16 Cognitive Group x Temperament Core Drives + 4 Orientations = 64 Unique Motivations)
+      const secretCore = {
+        NT: {
+          "Colérico": isPt
+            ? "Orquestra nos bastidores a queda de uma liderança atual para assumir o controle de um recurso ou instituição-chave."
+            : "Orchestrates behind the scenes the fall of a current leader to seize control of a key resource or institution.",
+          "Sanguíneo": isPt
+            ? "Financia ou testa ideias proibidas e tecnologias/artes experimentais que podem revolucionar o equilíbrio de poder."
+            : "Funds or tests forbidden ideas and experimental arts/tech capable of revolutionizing the balance of power.",
+          "Melancólico": isPt
+            ? "Constrói meticulosamente um dossiê ou plano mestre para corrigir uma falha sistêmica que considera intolerável."
+            : "Meticulously builds a dossier or master plan to correct a systemic flaw they deem intolerable.",
+          "Fleumático": isPt
+            ? "Coleta informações de todos os lados sem tomar partido, buscando compreender a verdade oculta por trás dos eventos."
+            : "Collects intelligence from all sides without taking a stand, seeking the hidden truth behind events."
+        },
+        NF: {
+          "Colérico": isPt
+            ? "Prepara uma reforma radical para libertar um grupo oprimido ou expor a hipocrisia de figuras respeitadas."
+            : "Prepares a radical reform to liberate an oppressed group or expose the hypocrisy of respected figures.",
+          "Sanguíneo": isPt
+            ? "Busca reunir pessoas-chave em torno de uma profecia, sonho ou movimento capaz de transformar a região."
+            : "Seeks to unite key figures around a prophecy, dream, or movement capable of transforming the region.",
+          "Melancólico": isPt
+            ? "Carrega uma culpa ou promessa antiga e procura silenciosamente alguém digno de herdar um fardo ou segredo."
+            : "Carries an old guilt or vow and quietly searches for someone worthy of inheriting a burden or secret.",
+          "Fleumático": isPt
+            ? "Atua discretamente para evitar um conflito iminente que destruiria inocentes, mesmo que precise omitir fatos."
+            : "Works discreetly to prevent an imminent conflict that would destroy innocents, even by withholding facts."
+        },
+        SJ: {
+          "Colérico": isPt
+            ? "Mantém uma operação paralela rígida para restaurar a ordem antiga e punir transgressores que escaparam da lei."
+            : "Runs a strict parallel operation to restore old order and punish transgressors who escaped the law.",
+          "Sanguíneo": isPt
+            ? "Sustenta uma rede oculta de favores e proteção para garantir que sua família, guilda ou bairro prospere."
+            : "Sustains a hidden network of favors and protection to ensure their family, guild, or district thrives.",
+          "Melancólico": isPt
+            ? "Guarda em sigilo absoluto um arquivo, relíquia ou registro histórico que poderia incriminar figuras poderosas."
+            : "Guards in absolute secrecy an archive, relic, or historical record that could incriminate powerful figures.",
+          "Fleumático": isPt
+            ? "Preserva uma rota segura, abrigo ou tradição esquecida esperando o momento certo de passá-la adiante."
+            : "Preserves a safe route, shelter, or forgotten tradition while waiting for the right moment to pass it on."
+        },
+        SP: {
+          "Colérico": isPt
+            ? "Planeja um golpe audacioso ou desafio direto para conquistar território, troféu ou independência total."
+            : "Plans an audacious heist or direct challenge to claim territory, a trophy, or total independence.",
+          "Sanguíneo": isPt
+            ? "Joga em múltiplas mesas ao mesmo tempo por pura adrenalina e lucro, preparando uma saída espetacular."
+            : "Plays multiple sides at once for pure adrenaline and profit, preparing a spectacular exit.",
+          "Melancólico": isPt
+            ? "Rastreia silenciosamente um alvo, dívida ou objeto específico que lhe foi tomado no passado."
+            : "Silently tracks a specific target, debt, or item that was taken from them in the past.",
+          "Fleumático": isPt
+            ? "Acumula reservas secretas e rotas de fuga discretas para nunca depender da boa vontade de nenhuma facção."
+            : "Stockpiles secret reserves and discreet escape routes so they never depend on any faction's goodwill."
+        }
+      };
+
+      const secretMethod = {
+        EJ: isPt ? "Para isso, recruta agentes capazes e impõe prazos rigorosos." : "To achieve this, they recruit capable agents and enforce strict deadlines.",
+        EP: isPt ? "Para isso, aproveita crises inesperadas e improvisa alianças temporárias." : "To achieve this, they exploit unexpected crises and improvise temporary alliances.",
+        IJ: isPt ? "Para isso, age nas sombras há anos sem revelar sua real identidade." : "To achieve this, they have operated in the shadows for years without revealing their true hand.",
+        IP: isPt ? "Para isso, mantém aparência discreta e espera o momento exato de agir sozinho." : "To achieve this, they keep a low profile and wait for the exact moment to act alone."
+      };
+
+      const secretGoal = `${secretCore[group][temperament]} ${secretMethod[orientKey]}`;
+
+      // 6. ROLEPLAY TIP (Temperament x Perception x Energy -> 16 Distinct Tips)
+      const voiceText = temperament === "Colérico"
+        ? (isExtra
+            ? (isPt ? "Firme, projetada, ritmo acelerado e tom imperativo." : "Firm, projected, brisk pace, and imperative tone.")
+            : (isPt ? "Seca, cortante, econômica e carregada de autoridade contida." : "Dry, cutting, economical, and charged with restrained authority."))
+        : temperament === "Sanguíneo"
+        ? (isExtra
+            ? (isPt ? "Expressiva, vibrante, cheia de variações e entusiasmo." : "Expressive, vibrant, full of inflection and enthusiasm.")
+            : (isPt ? "Calorosa, envolvente, com pausas dramáticas e sorriso na voz." : "Warm, engaging, with dramatic pauses and a smile in the voice."))
+        : temperament === "Melancólico"
+        ? (isExtra
+            ? (isPt ? "Articulada, grave, precisa e levemente cética." : "Articulated, deep, precise, and slightly skeptical.")
+            : (isPt ? "Pausada, baixa, introspectiva e rigorosa na escolha das palavras." : "Measured, low, introspective, and rigorous in word choice."))
+        : (isExtra
+            ? (isPt ? "Serena, acolhedora, cadenciada e tranquilizadora." : "Serene, welcoming, rhythmic, and reassuring.")
+            : (isPt ? "Suave, linear, imperturbável e sem pressa." : "Soft, even, unflappable, and unhurried."));
+
+      const gestureText = isIntuitive
+        ? (isExtra
+            ? (isPt ? "Gesticula desenhando ideias no ar; mantém contato visual intenso." : "Gestures as if sketching ideas in the air; holds intense eye contact.")
+            : (isPt ? "Olhar distante como quem calcula padrões ocultos antes de responder." : "Distant gaze as if calculating hidden patterns before answering."))
+        : (isExtra
+            ? (isPt ? "Observa objetos e saídas enquanto fala; postura pronta para ação." : "Scans objects and exits while speaking; posture ready for action.")
+            : (isPt ? "Ajusta ferramentas, documentos ou vestes com precisão metódica." : "Adjusts tools, documents, or attire with methodical precision."));
+
+      const roleplayTip = isPt
+        ? `Voz: ${voiceText} Postura/Gestos: ${gestureText}`
+        : `Voice: ${voiceText} Stance/Gestures: ${gestureText}`;
+
+      return { encounter, betrayal, pressure, bribe, secretGoal, roleplayTip };
+    }
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      const [lang, setLang] = useState('pt'); // 'pt' | 'en'
+      const [activeTab, setActiveTab] = useState('generator'); // 'generator' | 'library' | 'saved'
+
+      const t = I18N[lang];
+
+      const [savedNPCs, setSavedNPCs] = useState(() => {
+        try {
+          const stored = localStorage.getItem('arcane_npcs_v4');
+          return stored ? JSON.parse(stored) : [];
+        } catch(e) { return []; }
+      });
+
+      // Generator State (Simplified to 64 Pure Archetypes)
+      const [npcState, setNpcState] = useState({
+        name: "Vance Sterling",
+        npcRole: "Capitão / Comandante",
+        archetypeId: "INTJ_Colérico",
+        notes: "Sempre carrega um sinete ou relógio de bolso antigo. Não tolera atritos nem desrespeito à hierarquia."
+      });
+
+      // Library Filter State
+      const [libSearch, setLibSearch] = useState("");
+      const [libRarityFilter, setLibRarityFilter] = useState("ALL");
+
+      // Toast Notification
+      const [toast, setToast] = useState(null);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem('arcane_npcs_v4', JSON.stringify(savedNPCs));
+        } catch(e) {}
+      }, [savedNPCs]);
+
+      const showToast = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3200);
+      };
+
+      // Toggle Language
+      const toggleLang = () => {
+        setLang(prev => prev === 'pt' ? 'en' : 'pt');
+      };
+
+      // Helper to retrieve archetype object by ID
+      const getArchetypeObj = (id) => {
+        return LIST_OF_64_ARCHETYPES.find(a => a.id === id) || LIST_OF_64_ARCHETYPES[0];
+      };
+
+      // Randomize NPC Generator (Weighted MBTI probability)
+      const handleRandomize = () => {
+        const randName = NAMES_POOL[Math.floor(Math.random() * NAMES_POOL.length)];
+        const randRole = SYSTEM_ROLES[Math.floor(Math.random() * SYSTEM_ROLES.length)];
+        
+        // Pick weighted random MBTI and random temperament variation
+        const randMbti = getRandomWeightedMbti();
+        const tempKeys = Object.keys(TEMPERAMENTS);
+        const randTemp = tempKeys[Math.floor(Math.random() * tempKeys.length)];
+        const targetId = `${randMbti}_${randTemp}`;
+
+        setNpcState({
+          name: randName,
+          npcRole: randRole,
+          archetypeId: targetId,
+          notes: lang === 'pt' ? "NPC sorteado com amostragem por probabilidade real." : "Randomized NPC generated with real probability distribution."
+        });
+        showToast(t.randomizedToast);
+      };
+
+      // Current active archetype data for generator
+      const currentArchetypeData = getArchetypeObj(npcState.archetypeId);
+      const currentTitleObj = currentArchetypeData[lang];
+      const currentProfile = getArchetypeProfile(currentArchetypeData.mbti, currentArchetypeData.temperament, lang);
+      const currentBehavior = synthesizeScenarios(currentArchetypeData.mbti, currentArchetypeData.temperament, lang);
+      const currentRarity = getRarityInfo(currentArchetypeData.mbti, lang);
+
+      // Save NPC
+      const handleSaveNPC = () => {
+        const newNpc = {
+          id: Date.now().toString(),
+          name: npcState.name,
+          npcRole: npcState.npcRole,
+          archetypeId: npcState.archetypeId,
+          notes: npcState.notes,
+          title: currentTitleObj.title,
+          archetype: currentTitleObj.archetype,
+          profile: currentProfile,
+          behavior: currentBehavior,
+          rarity: currentRarity,
+          temperament: currentArchetypeData.temperament,
+          createdAt: new Date().toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US')
+        };
+        setSavedNPCs([newNpc, ...savedNPCs]);
+        showToast(t.savedSuccessToast);
+      };
+
+      // Delete NPC
+      const handleDeleteNPC = (id) => {
+        setSavedNPCs(savedNPCs.filter(n => n.id !== id));
+        showToast(t.deletedToast);
+      };
+
+      // Helper clipboard
+      const copyToClipboard = (text) => {
+        const textArea = document.createElement("textarea");
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(textArea);
+      };
+
+      // Copy Markdown format
+      const copyMarkdown = (npc) => {
+        const archObj = getArchetypeObj(npc.archetypeId || npcState.archetypeId);
+        const titleObj = archObj[lang];
+        const rarity = getRarityInfo(archObj.mbti, lang);
+        const profile = getArchetypeProfile(archObj.mbti, archObj.temperament, lang);
+        const behavior = synthesizeScenarios(archObj.mbti, archObj.temperament, lang);
+
+        const md = `### 🎭 ${npc.name || "NPC"} - ${titleObj.title}
+* **${lang === 'pt' ? 'Papel/Ocupação' : 'Role/Title'}:** ${npc.npcRole}
+* **${lang === 'pt' ? 'Arquétipo de Personalidade' : 'Personality Archetype'}:** ${titleObj.title} (${titleObj.archetype})
+* **${t.archetypeBase}** ${profile.motto}
+* **${lang === 'pt' ? 'Frequência no Mundo Real' : 'Real-World Frequency'}:** ${rarity.tier} (~${rarity.archetypeChance}% chance)
+
+#### 🧠 ${t.reactionMatrixTitle}:
+* **${t.scenEncounter}:** ${behavior.encounter}
+* **${t.scenBetrayal}:** ${behavior.betrayal}
+* **${t.scenPressure}:** ${behavior.pressure}
+* **${t.scenBribe}:** ${behavior.bribe}
+* **${t.secretMotivation}:** ${behavior.secretGoal}
+* **${t.roleplayTip}:** ${behavior.roleplayTip}
+
+* **${t.notesLabel}:** ${npc.notes || '-'}`;
+
+        copyToClipboard(md);
+        showToast(t.copiedMdToast);
+      };
+
+      // Export JSON for React Native
+      const exportJSON = () => {
+        const exportData = savedNPCs.map(npc => {
+          const archObj = getArchetypeObj(npc.archetypeId);
+          const profile = getArchetypeProfile(archObj.mbti, archObj.temperament, lang);
+          const behavior = synthesizeScenarios(archObj.mbti, archObj.temperament, lang);
+          return {
+            id: npc.id,
+            name: npc.name,
+            role: npc.npcRole,
+            archetypeId: npc.archetypeId,
+            archetypeTitle: archObj[lang].title,
+            archetypeCategory: archObj[lang].archetype,
+            profileMotto: profile.motto,
+            profileTraits: profile.traits,
+            frequencyTier: getRarityInfo(archObj.mbti, lang).tier,
+            archetypeChancePercent: getRarityInfo(archObj.mbti, lang).archetypeChance,
+            behaviorMatrix: behavior,
+            gmNotes: npc.notes,
+            createdAt: npc.createdAt
+          };
+        });
+
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `npcs_arcane_64_${lang}_${Date.now()}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+        showToast(t.exportedJsonToast);
+      };
+
+      // Load Archetype from Library into Generator
+      const handleLoadFromLibrary = (archetypeId) => {
+        setNpcState(prev => ({ ...prev, archetypeId }));
+        setActiveTab('generator');
+        showToast(t.loadedLibToast);
+      };
+
+      // Filtered Library of 64 Archetypes
+      const filteredLibrary = useMemo(() => {
+        return LIST_OF_64_ARCHETYPES.filter(item => {
+          const titleObj = item[lang];
+          const rarity = getRarityInfo(item.mbti, lang);
+          const matchRarity = libRarityFilter === 'ALL' || rarity.tier === libRarityFilter;
+          const q = libSearch.toLowerCase().trim();
+          const matchSearch = !q || 
+            titleObj.title.toLowerCase().includes(q) ||
+            titleObj.archetype.toLowerCase().includes(q);
+          return matchRarity && matchSearch;
+        });
+      }, [libRarityFilter, libSearch, lang]);
+
+      return (
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          
+          {/* HEADER / NAVIGATION BAR */}
+          <header className="border-b border-rpg-border pb-6 mb-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-600 to-amber-400 flex items-center justify-center text-2xl shadow-lg shadow-amber-600/20 text-slate-950 font-bold">
+                🔮
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-2xl md:text-3xl font-black text-amber-400 tracking-wider">
+                    {t.appTitle}
+                  </h1>
+                  <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                    {t.systemAgnosticBadge}
+                  </span>
+                </div>
+                <p className="text-xs md:text-sm text-slate-400">
+                  {t.appSubtitle}
+                </p>
+              </div>
+            </div>
+
+            {/* CONTROLS: NAV & LANGUAGE SWITCHER */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button 
+                onClick={toggleLang}
+                className="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition-all flex items-center gap-1.5 shadow-md">
+                <span>{lang === 'pt' ? '🇺🇸' : '🇧🇷'}</span>
+                <span>{t.langBtn}</span>
+              </button>
+
+              <nav className="flex flex-wrap gap-1.5 bg-rpg-panel p-1.5 rounded-xl border border-rpg-border">
+                <button 
+                  onClick={() => setActiveTab('generator')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === 'generator' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}>
+                  {t.tabGenerator}
+                </button>
+                <button 
+                  onClick={() => setActiveTab('library')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${activeTab === 'library' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}>
+                  {t.tabLibrary}
+                </button>
+                <button 
+                  onClick={() => setActiveTab('saved')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all relative ${activeTab === 'saved' ? 'bg-amber-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'}`}>
+                  {t.tabSaved}
+                  {savedNPCs.length > 0 && (
+                    <span className="ml-1 px-1.5 py-0.2 text-[10px] bg-amber-400 text-slate-950 font-bold rounded-full">
+                      {savedNPCs.length}
+                    </span>
+                  )}
+                </button>
+              </nav>
+            </div>
+          </header>
+
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed bottom-6 right-6 z-50 bg-amber-500 text-slate-950 px-5 py-3 rounded-xl shadow-2xl font-bold flex items-center gap-2 animate-bounce">
+              <span>✨</span> {toast}
+            </div>
+          )}
+
+          {/* TAB 1: GERADOR DE NPC */}
+          {activeTab === 'generator' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              
+              {/* INPUT FORM CONTROLS */}
+              <div className="lg:col-span-5 bg-rpg-panel border border-rpg-border rounded-2xl p-6 shadow-xl h-fit">
+                <div className="flex justify-between items-center mb-6 border-b border-rpg-border pb-4">
+                  <h2 className="text-xl font-bold text-amber-300 flex items-center gap-2">
+                    {t.paramsTitle}
+                  </h2>
+                  <button 
+                    onClick={handleRandomize}
+                    className="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-lg text-xs font-semibold transition-all flex items-center gap-1">
+                    {t.randomizeBtn}
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">{t.nameLabel}</label>
+                    <input 
+                      type="text" 
+                      value={npcState.name}
+                      onChange={e => setNpcState({...npcState, name: e.target.value})}
+                      className="w-full bg-slate-950 border border-rpg-border rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">{t.roleLabel}</label>
+                    <input 
+                      type="text"
+                      value={npcState.npcRole}
+                      placeholder={t.rolePlaceholder}
+                      onChange={e => setNpcState({...npcState, npcRole: e.target.value})}
+                      className="w-full bg-slate-950 border border-rpg-border rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-amber-500 text-sm"
+                    />
+                  </div>
+
+                  {/* DIRECT 64 ARCHETYPES SELECTOR */}
+                  <div className="pt-2 border-t border-rpg-border">
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="block text-xs font-semibold text-amber-400 uppercase tracking-wider">
+                        {t.archetypeSelectLabel}
+                      </label>
+                      <span className={`px-2 py-0.5 rounded text-[10px] border ${currentRarity.badgeClass}`}>
+                        {currentRarity.tier} (~{currentRarity.archetypeChance}%)
+                      </span>
+                    </div>
+                    <select 
+                      value={npcState.archetypeId}
+                      onChange={e => setNpcState({...npcState, archetypeId: e.target.value})}
+                      className="w-full bg-slate-950 border border-amber-500/30 rounded-lg px-3 py-2 text-amber-200 font-bold focus:outline-none focus:border-amber-500 text-sm">
+                      {LIST_OF_64_ARCHETYPES.map(a => {
+                        const r = getRarityInfo(a.mbti, lang);
+                        return (
+                          <option key={a.id} value={a.id}>
+                            "{a[lang].title}" — {a[lang].archetype} ({r.tier} ~{r.archetypeChance}%)
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <p className="text-[11px] text-slate-400 mt-1 italic">
+                      {currentProfile.motto}
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-400 mb-1">{t.notesLabel}</label>
+                    <textarea 
+                      rows="3"
+                      value={npcState.notes}
+                      onChange={e => setNpcState({...npcState, notes: e.target.value})}
+                      placeholder={t.notesPlaceholder}
+                      className="w-full bg-slate-950 border border-rpg-border rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  <div className="pt-4 flex gap-3">
+                    <button 
+                      onClick={handleSaveNPC}
+                      className="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-amber-600/20 transition-all flex justify-center items-center gap-2 text-sm">
+                      {t.saveBtn}
+                    </button>
+                    <button 
+                      onClick={() => copyMarkdown({ ...npcState, title: currentTitleObj.title, archetype: currentTitleObj.archetype, behavior: currentBehavior })}
+                      className="bg-slate-800 hover:bg-slate-700 border border-rpg-border text-slate-200 font-semibold py-2.5 px-3 rounded-xl transition-all text-xs"
+                      title="Copiar Markdown para Notion/Obsidian">
+                      {t.copyMdBtn}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* SHEET PREVIEW COLUMN */}
+              <div className="lg:col-span-7 space-y-6">
+                
+                {/* NPC CHARACTER CARD */}
+                <div className={`bg-rpg-panel border ${TEMPERAMENTS[currentArchetypeData.temperament].border} rounded-2xl p-6 shadow-2xl transition-all ${TEMPERAMENTS[currentArchetypeData.temperament].glow}`}>
+                  
+                  {/* CARD HEADER */}
+                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-rpg-border pb-4 mb-5 gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${currentRarity.badgeClass}`}>
+                          {currentRarity.tier} (~{currentRarity.archetypeChance}% chance)
+                        </span>
+                      </div>
+                      <h2 className="text-2xl font-black text-slate-100">
+                        {npcState.name || "NPC"}
+                      </h2>
+                      <p className="text-base font-rpg text-amber-400 font-bold">
+                        "{currentTitleObj.title}"
+                      </p>
+                    </div>
+
+                    <div className="text-left sm:text-right text-xs text-slate-400">
+                      <p className="font-semibold text-slate-200 text-sm">{npcState.npcRole}</p>
+                      <p className="text-amber-300 font-medium">{currentTitleObj.archetype}</p>
+                    </div>
+                  </div>
+
+                  {/* ARCHETYPE OVERVIEW */}
+                  <div className="bg-slate-950/70 rounded-xl p-4 border border-rpg-border mb-6">
+                    <h3 className="text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                      {t.archetypeBase} <span className="text-amber-300">{currentTitleObj.archetype}</span>
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {currentProfile.motto} <span className="text-amber-400/90 font-semibold">{t.traitsLabel}</span> {currentProfile.traits}
+                    </p>
+                  </div>
+
+                  {/* DYNAMIC SCENARIO MATRIX */}
+                  <h3 className="text-sm font-bold text-amber-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    {t.reactionMatrixTitle}
+                  </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                    
+                    <div className="bg-slate-950/50 p-3.5 rounded-xl border border-rpg-border">
+                      <div className="flex items-center gap-2 text-xs font-bold text-amber-400 mb-1">
+                        {t.scenEncounter}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{currentBehavior.encounter}</p>
+                    </div>
+
+                    <div className="bg-slate-950/50 p-3.5 rounded-xl border border-rpg-border">
+                      <div className="flex items-center gap-2 text-xs font-bold text-red-400 mb-1">
+                        {t.scenBetrayal}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{currentBehavior.betrayal}</p>
+                    </div>
+
+                    <div className="bg-slate-950/50 p-3.5 rounded-xl border border-rpg-border">
+                      <div className="flex items-center gap-2 text-xs font-bold text-sky-400 mb-1">
+                        {t.scenPressure}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{currentBehavior.pressure}</p>
+                    </div>
+
+                    <div className="bg-slate-950/50 p-3.5 rounded-xl border border-rpg-border">
+                      <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 mb-1">
+                        {t.scenBribe}
+                      </div>
+                      <p className="text-xs text-slate-300 leading-relaxed">{currentBehavior.bribe}</p>
+                    </div>
+
+                  </div>
+
+                  {/* SECRET GOAL & ROLEPLAY TIPS */}
+                  <div className="space-y-3">
+                    <div className="bg-amber-950/20 border border-amber-500/30 p-3.5 rounded-xl">
+                      <span className="text-xs font-bold text-amber-400 block mb-1">{t.secretMotivation}:</span>
+                      <p className="text-xs text-slate-200">{currentBehavior.secretGoal}</p>
+                    </div>
+
+                    <div className="bg-slate-950 p-3.5 rounded-xl border border-rpg-border">
+                      <span className="text-xs font-bold text-slate-400 block mb-1">{t.roleplayTip}:</span>
+                      <p className="text-xs text-slate-300 italic">{currentBehavior.roleplayTip}</p>
+                    </div>
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+          )}
+
+          {/* TAB 2: BIBLIOTECA DOS 64 ARQUÉTIPOS */}
+          {activeTab === 'library' && (
+            <div className="space-y-6">
+              <div className="bg-rpg-panel border border-rpg-border rounded-2xl p-6 shadow-xl">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                  <div>
+                    <h2 className="text-xl font-bold text-amber-300 mb-1">{t.libTitle}</h2>
+                    <p className="text-xs text-slate-400">{t.libDesc}</p>
+                  </div>
+
+                  {/* SEARCH AND FILTERS */}
+                  <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                    <input 
+                      type="text"
+                      placeholder={t.searchPlaceholder}
+                      value={libSearch}
+                      onChange={e => setLibSearch(e.target.value)}
+                      className="bg-slate-950 border border-rpg-border rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-amber-500 w-full sm:w-64"
+                    />
+                    <select
+                      value={libRarityFilter}
+                      onChange={e => setLibRarityFilter(e.target.value)}
+                      className="bg-slate-950 border border-rpg-border rounded-lg px-3 py-1.5 text-xs text-amber-300 focus:outline-none focus:border-amber-500">
+                      <option value="ALL">{t.allTemps}</option>
+                      <option value={lang === 'pt' ? 'Muito Comum' : 'Very Common'}>{lang === 'pt' ? 'Muito Comum' : 'Very Common'}</option>
+                      <option value={lang === 'pt' ? 'Comum' : 'Common'}>{lang === 'pt' ? 'Comum' : 'Common'}</option>
+                      <option value={lang === 'pt' ? 'Incomum' : 'Uncommon'}>{lang === 'pt' ? 'Incomum' : 'Uncommon'}</option>
+                      <option value={lang === 'pt' ? 'Raro' : 'Rare'}>{lang === 'pt' ? 'Raro' : 'Rare'}</option>
+                      <option value={lang === 'pt' ? 'Muito Raro' : 'Very Rare'}>{lang === 'pt' ? 'Muito Raro' : 'Very Rare'}</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* ARCHETYPES GRID (64 CARDS) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredLibrary.map(item => {
+                    const tempObj = TEMPERAMENTS[item.temperament];
+                    const rarity = getRarityInfo(item.mbti, lang);
+                    const titleObj = item[lang];
+                    const itemProfile = getArchetypeProfile(item.mbti, item.temperament, lang);
+
+                    return (
+                      <div 
+                        key={item.id}
+                        className={`bg-slate-950 border ${tempObj.border} rounded-xl p-4 flex flex-col justify-between hover:border-amber-500 transition-all hover:scale-[1.01]`}>
+                        <div>
+                          <div className="flex items-center justify-between mb-2 gap-1 flex-wrap">
+                            <span className={`text-[9px] font-bold px-2 py-0.5 rounded border ${rarity.badgeClass}`}>
+                              {rarity.tier} (~{rarity.archetypeChance}%)
+                            </span>
+                          </div>
+
+                          <h4 className="font-bold text-slate-100 text-sm mb-1">
+                            "{titleObj.title}"
+                          </h4>
+                          <p className="text-xs text-amber-400/90 font-medium mb-3">
+                            {titleObj.archetype}
+                          </p>
+
+                          <p className="text-[11px] text-slate-400 leading-tight mb-4 line-clamp-3 italic">
+                            {itemProfile.motto}
+                          </p>
+                        </div>
+
+                        <button 
+                          onClick={() => handleLoadFromLibrary(item.id)}
+                          className="w-full py-1.5 px-3 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white border border-amber-500/40 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1">
+                          {t.useBtn}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {filteredLibrary.length === 0 && (
+                  <div className="text-center py-12 text-slate-500 text-sm">
+                    Nenhum arquétipo encontrado para a busca atual.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: MEUS NPCS SALVOS */}
+          {activeTab === 'saved' && (
+            <div className="space-y-6">
+              <div className="bg-rpg-panel border border-rpg-border rounded-2xl p-6 shadow-xl">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                  <div>
+                    <h2 className="text-xl font-bold text-amber-300 mb-1">{t.savedTitle}</h2>
+                    <p className="text-xs text-slate-400">{t.savedDesc}</p>
+                  </div>
+
+                  {savedNPCs.length > 0 && (
+                    <button
+                      onClick={exportJSON}
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow transition-all flex items-center gap-2">
+                      {t.exportJsonBtn}
+                    </button>
+                  )}
+                </div>
+
+                {savedNPCs.length === 0 ? (
+                  <div className="text-center py-16 border-2 border-dashed border-rpg-border rounded-2xl bg-slate-950/40">
+                    <p className="text-lg font-bold text-slate-400 mb-2">{t.emptySavedTitle}</p>
+                    <p className="text-xs text-slate-500 mb-6">{t.emptySavedDesc}</p>
+                    <button 
+                      onClick={() => setActiveTab('generator')}
+                      className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl text-xs transition-all shadow-lg">
+                      {t.createNowBtn}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {savedNPCs.map(npc => {
+                      const archObj = getArchetypeObj(npc.archetypeId);
+                      const tempObj = TEMPERAMENTS[archObj.temperament];
+                      const rarity = getRarityInfo(archObj.mbti, lang);
+                      return (
+                        <div 
+                          key={npc.id}
+                          className={`bg-slate-950 border ${tempObj.border} rounded-2xl p-5 shadow-lg relative`}>
+                          
+                          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-rpg-border pb-3 mb-4">
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap mb-1">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${rarity.badgeClass}`}>
+                                  {rarity.tier} (~{rarity.archetypeChance}%)
+                                </span>
+                              </div>
+
+                              <h3 className="text-xl font-bold text-slate-100">{npc.name}</h3>
+                              <p className="text-xs font-rpg text-amber-400 font-semibold">"{npc.title}" ({npc.archetype})</p>
+                              <p className="text-xs text-slate-400 font-medium mt-0.5">{npc.npcRole}</p>
+                            </div>
+
+                            <div className="flex items-center gap-2 self-end sm:self-auto">
+                              <button 
+                                onClick={() => copyMarkdown(npc)}
+                                className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-rpg-border rounded-lg text-xs font-semibold transition-all">
+                                📋 MD
+                              </button>
+                              <button 
+                                onClick={() => handleDeleteNPC(npc.id)}
+                                className="px-3 py-1.5 bg-red-950/60 hover:bg-red-800 text-red-300 border border-red-800/50 rounded-lg text-xs font-semibold transition-all">
+                                🗑️
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mb-3">
+                            <div className="bg-rpg-panel p-3 rounded-lg border border-rpg-border">
+                              <strong className="text-amber-400 block mb-1">{t.scenEncounter}</strong>
+                              <p className="text-slate-300">{npc.behavior.encounter}</p>
+                            </div>
+                            <div className="bg-rpg-panel p-3 rounded-lg border border-rpg-border">
+                              <strong className="text-red-400 block mb-1">{t.scenBetrayal}</strong>
+                              <p className="text-slate-300">{npc.behavior.betrayal}</p>
+                            </div>
+                          </div>
+
+                          {npc.notes && (
+                            <div className="bg-slate-900 p-2.5 rounded-lg border border-rpg-border text-xs text-slate-400 italic">
+                              <strong>{t.notesLabel}:</strong> {npc.notes}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    // Mount React App
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
