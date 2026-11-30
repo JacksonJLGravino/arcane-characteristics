@@ -1,180 +1,77 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ArchetypeCard } from '@/components/archetype-card';
+import { AppPage } from '@/components/app-page';
+import { AppButton, Panel, Pill, SectionHeading } from '@/components/ui';
+import { copy } from '@/constants/app-copy';
+import { useApp } from '@/context/app-context';
+import { ARCHETYPES, getFrequency, getProfile } from '@/data/archetypes';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+const frequencyLevels = [
+  { sampleWeight: 13, key: 'veryCommon' },
+  { sampleWeight: 8, key: 'common' },
+  { sampleWeight: 3, key: 'uncommon' },
+  { sampleWeight: 2, key: 'rare' },
+  { sampleWeight: 1, key: 'veryRare' },
+];
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+export default function LibraryScreen() {
+  const { language, draft, selectArchetype, palette } = useApp();
+  const router = useRouter();
+  const t = copy[language];
+  const [search, setSearch] = useState('');
+  const [frequencyFilter, setFrequencyFilter] = useState('ALL');
+  const filtered = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase(language === 'pt' ? 'pt-BR' : 'en');
+    return ARCHETYPES.filter((archetype) => {
+      const title = archetype[language];
+      const profile = getProfile(archetype, language);
+      const matchesSearch = !query || `${title.title} ${title.category} ${archetype.mbti} ${archetype.temperament} ${profile.motto} ${profile.traits}`.toLocaleLowerCase(language === 'pt' ? 'pt-BR' : 'en').includes(query);
+      const matchesFrequency = frequencyFilter === 'ALL' || getFrequency(archetype.weight, language).tier === frequencyFilter;
+      return matchesSearch && matchesFrequency;
+    });
+  }, [frequencyFilter, language, search]);
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
-
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+    <AppPage>
+      <Panel>
+        <SectionHeading title={t.libraryTitle} />
+        <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 14 }}>{t.libraryDescription}</Text>
+        <TextInput
+          value={search}
+          onChangeText={setSearch}
+          placeholder={t.search}
+          placeholderTextColor={palette.muted}
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          style={{ minHeight: 46, color: palette.text, backgroundColor: palette.input, borderColor: palette.border, borderWidth: 1, borderRadius: 11, paddingHorizontal: 12, marginBottom: 12 }}
+        />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          <Pill label={t.allFrequencies} selected={frequencyFilter === 'ALL'} onPress={() => setFrequencyFilter('ALL')} />
+          {frequencyLevels.map(({ sampleWeight }) => {
+            const label = getFrequency(sampleWeight, language).tier;
+            return <Pill key={label} label={label} selected={frequencyFilter === label} onPress={() => setFrequencyFilter(label)} />;
+          })}
+        </View>
+        <Text style={{ color: palette.muted, fontSize: 11, marginTop: 2 }}>{filtered.length} {t.results}</Text>
+      </Panel>
+      {filtered.length === 0 ? (
+        <Panel><Text style={{ color: palette.muted, textAlign: 'center', paddingVertical: 8 }}>{t.noResults}</Text></Panel>
+      ) : filtered.map((archetype) => (
+        <ArchetypeCard
+          key={archetype.id}
+          archetype={archetype}
+          language={language}
+          actionLabel={archetype.id === draft.archetypeId ? (language === 'pt' ? 'Selecionado' : 'Selected') : t.useArchetype}
+          onPress={() => {
+            selectArchetype(archetype.id);
+            router.navigate('/');
+          }}
+        />
+      ))}
+      <AppButton label={t.generator} onPress={() => router.navigate('/')} secondary />
+    </AppPage>
   );
 }
-
-const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
-  },
-});
