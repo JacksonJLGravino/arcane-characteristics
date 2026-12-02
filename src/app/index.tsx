@@ -6,7 +6,7 @@ import { AppPage } from '@/components/app-page';
 import { AppButton, Field, Panel, SectionHeading } from '@/components/ui';
 import { copy } from '@/constants/app-copy';
 import { useApp } from '@/context/app-context';
-import { getArchetype, getBehavior, getFrequency, getProfile, getRandomArchetype, temperamentColors } from '@/data/archetypes';
+import { getArchetype, getBehavior, getProfile, getRandomArchetype, temperamentColors } from '@/data/archetypes';
 
 const names = ['Vance Sterling', 'Kaelen Drake', 'Evelyn Thorne', 'Roderick Cross', 'Aria Vance', 'Jax Mercer', 'Aurelia Frost', 'Dante Black', 'Soren Nightshade', 'Celeste Vesper'];
 const roles = ['Capitão / Comandante', 'Investigador / Detetive', 'Mercador / Fixer', 'Estrategista / Vizir', 'Infiltrador / Espião', 'Cientista / Erudito', 'Diplomata / Embaixador', 'Navegador / Piloto'];
@@ -19,7 +19,6 @@ export default function GeneratorScreen() {
   const title = archetype[language];
   const profile = getProfile(archetype, language);
   const behavior = getBehavior(archetype, language);
-  const frequency = getFrequency(archetype.weight, language);
 
   const randomize = () => {
     const selected = getRandomArchetype();
@@ -28,7 +27,7 @@ export default function GeneratorScreen() {
       name: pick(names),
       role: pick(roles),
       archetypeId: selected.id,
-      notes: language === 'pt' ? 'NPC sorteado com amostragem por probabilidade real.' : 'Randomized using weighted archetype probabilities.',
+      notes: '',
     });
   };
 
@@ -56,18 +55,11 @@ export default function GeneratorScreen() {
           actionLabel={t.chooseArchetype}
           onPress={() => router.navigate('/explore')}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-          <Text style={{ color: palette.muted, fontSize: 11 }}>{t.frequency}</Text>
-          <Text style={{ color: palette.accentLight, fontSize: 11, fontWeight: '800' }}>{frequency.tier} · ~{frequency.chance}%</Text>
-        </View>
-        <Field label={t.notes} value={draft.notes} onChangeText={(notes) => updateDraft({ notes })} placeholder={t.notesPlaceholder} multiline />
-        <AppButton label={`📜  ${t.save}`} onPress={() => void save()} disabled={loadingSaved} />
-        {loadingSaved && <Text style={{ color: palette.muted, fontSize: 11, textAlign: 'center', marginTop: 9 }}>{t.loading}</Text>}
+        <Field value={draft.notes} onChangeText={(notes) => updateDraft({ notes })} placeholder={t.notesPlaceholder} multiline />
       </Panel>
 
       <Panel style={{ borderColor: temperamentColors[archetype.temperament] }}>
         <View style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 13, marginBottom: 14 }}>
-          <Text style={{ color: palette.muted, fontSize: 10, fontWeight: '800', marginBottom: 5 }}>{archetype.mbti} · {archetype.temperament} · {frequency.tier}</Text>
           <Text style={{ color: palette.text, fontSize: 23, fontWeight: '900' }}>{draft.name.trim() || 'NPC'}</Text>
           <Text style={{ color: palette.accentLight, fontSize: 16, fontWeight: '800', marginTop: 3 }}>{title.title}</Text>
           <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5 }}>{draft.role || title.category} · {title.category}</Text>
@@ -83,6 +75,10 @@ export default function GeneratorScreen() {
         <BehaviorBlock title={`🔮  ${t.motivation}`} text={behavior.secretGoal} />
         <BehaviorBlock title={`🎭  ${t.roleplay}`} text={behavior.roleplayTip} color={palette.muted} />
         <AppButton label={`📋  ${t.copy}`} onPress={() => void copyMarkdown()} secondary />
+        <View style={{ marginTop: 10 }}>
+          <AppButton label={`📜  ${t.save}`} onPress={() => void save()} disabled={loadingSaved} />
+        </View>
+        {loadingSaved && <Text style={{ color: palette.muted, fontSize: 11, textAlign: 'center', marginTop: 9 }}>{t.loading}</Text>}
       </Panel>
     </AppPage>
   );

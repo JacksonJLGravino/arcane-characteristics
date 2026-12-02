@@ -18,11 +18,11 @@ export function SectionHeading({ title, accessory }: { title: string; accessory?
   );
 }
 
-export function Field({ label, multiline, style, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, multiline, style, ...props }: TextInputProps & { label?: string }) {
   const { palette } = useApp();
   return (
     <View style={styles.fieldWrap}>
-      <Text style={[styles.fieldLabel, { color: palette.muted }]}>{label}</Text>
+      {label && <Text style={[styles.fieldLabel, { color: palette.muted }]}>{label}</Text>}
       <TextInput
         {...props}
         multiline={multiline}

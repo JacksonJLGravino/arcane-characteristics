@@ -21,7 +21,6 @@ export function ArchetypeCard({
   return (
     <View style={[styles.card, { backgroundColor: palette.input, borderColor: palette.border, borderLeftColor: temperamentColors[archetype.temperament] }]}>
       <View style={styles.topLine}>
-        <Text style={[styles.mbti, { color: palette.muted }]}>{archetype.mbti} · {archetype.temperament}</Text>
         <Text style={[styles.frequency, { color: palette.badgeText }]}>{frequency.tier} · {frequency.chance}%</Text>
       </View>
       <Text style={[styles.title, { color: palette.text }]}>{title.title}</Text>
@@ -49,8 +48,7 @@ export function BehaviorBlock({ title, text, color }: { title: string; text: str
 
 const styles = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: 1, borderLeftWidth: 3, padding: 14, marginBottom: 10 },
-  topLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 9 },
-  mbti: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', flex: 1 },
+  topLine: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', marginBottom: 9 },
   frequency: { fontSize: 9, fontWeight: '700' },
   title: { fontSize: 16, fontWeight: '800', lineHeight: 21 },
   category: { fontSize: 12, fontWeight: '700', marginTop: 3 },

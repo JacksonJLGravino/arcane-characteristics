@@ -15,7 +15,7 @@ const initialDraft: NpcDraft = {
   name: 'Vance Sterling',
   role: 'Capitão / Comandante',
   archetypeId: 'INTJ_Colérico',
-  notes: 'Sempre carrega um sinete ou relógio de bolso antigo. Não tolera atritos nem desrespeito à hierarquia.',
+  notes: '',
 };
 
 type AppContextValue = {
