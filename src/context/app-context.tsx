@@ -45,7 +45,20 @@ function isSavedNpcList(value: unknown): value is SavedNpc[] {
     typeof item === 'object' && item !== null &&
     typeof item.id === 'string' && typeof item.name === 'string' &&
     typeof item.role === 'string' && typeof item.archetypeId === 'string' &&
-    typeof item.notes === 'string' && typeof item.createdAt === 'string',
+    typeof item.notes === 'string' && typeof item.createdAt === 'string' &&
+    (item.behavior === undefined || (
+      typeof item.behavior === 'object' && item.behavior !== null &&
+      typeof item.behavior.encounter === 'string' &&
+      typeof item.behavior.betrayal === 'string' &&
+      typeof item.behavior.pressure === 'string' &&
+      typeof item.behavior.bribe === 'string' &&
+      typeof item.behavior.secretGoal === 'string' &&
+      typeof item.behavior.roleplayTip === 'string'
+    )) &&
+    (item.archetypeTitle === undefined || typeof item.archetypeTitle === 'string') &&
+    (item.archetypeSubtitle === undefined || typeof item.archetypeSubtitle === 'string') &&
+    (item.profileMotto === undefined || typeof item.profileMotto === 'string') &&
+    (item.profileTraits === undefined || typeof item.profileTraits === 'string'),
   );
 }
 
@@ -107,7 +120,17 @@ export function AppProvider({ children }: PropsWithChildren) {
   }, []);
 
   const updateDraft = (changes: Partial<NpcDraft>) => setDraft((current) => ({ ...current, ...changes }));
-  const selectArchetype = (id: string) => updateDraft({ archetypeId: id });
+  const selectArchetype = (id: string) => setDraft((current) => ({
+    ...current,
+    archetypeId: id,
+    ...(id !== current.archetypeId ? {
+      behavior: undefined,
+    } : {}),
+    archetypeTitle: undefined,
+    archetypeSubtitle: undefined,
+    profileMotto: undefined,
+    profileTraits: undefined,
+  }));
   const toggleTheme = () => {
     if (!themeReady) return;
     const nextTheme = themeMode === 'dark' ? 'light' : 'dark';
@@ -151,15 +174,20 @@ export function AppProvider({ children }: PropsWithChildren) {
 
   const copyMarkdown = async (npc = draft) => {
     const archetype = getArchetype(npc.archetypeId);
-    const title = archetype[language];
+    const defaultTitle = archetype[language];
+    const title = npc.archetypeTitle ?? defaultTitle.title;
+    const subtitle = npc.archetypeSubtitle ?? defaultTitle.category;
     const profile = getProfile(archetype, language);
-    const behavior = getBehavior(archetype, language);
+    const motto = npc.profileMotto ?? profile.motto;
+    const traits = npc.profileTraits ?? profile.traits;
+    const behavior = npc.behavior ?? getBehavior(archetype, language);
     const frequency = getFrequency(archetype.weight, language);
     const isPt = language === 'pt';
-    const markdown = `### ${npc.name || 'NPC'} — ${title.title}
+    const markdown = `### ${npc.name || 'NPC'} — ${title}
 * **${isPt ? 'Papel/Ocupação' : 'Role/Title'}:** ${npc.role}
-* **${isPt ? 'Arquétipo' : 'Archetype'}:** ${title.title} (${title.category})
-* **${isPt ? 'Perfil' : 'Profile'}:** ${profile.motto}
+* **${isPt ? 'Arquétipo' : 'Archetype'}:** ${title} (${subtitle})
+* **${isPt ? 'Perfil' : 'Profile'}:** ${motto}
+* **${isPt ? 'Estilo e traços' : 'Style and traits'}:** ${traits}
 * **${isPt ? 'Frequência' : 'Frequency'}:** ${frequency.tier} (~${frequency.chance}%)
 
 #### ${isPt ? 'Matriz comportamental' : 'Behavior matrix'}
@@ -185,13 +213,13 @@ export function AppProvider({ children }: PropsWithChildren) {
         name: npc.name,
         role: npc.role,
         archetypeId: npc.archetypeId,
-        archetypeTitle: archetype[language].title,
-        archetypeCategory: archetype[language].category,
-        profileMotto: profile.motto,
-        profileTraits: profile.traits,
+        archetypeTitle: npc.archetypeTitle ?? archetype[language].title,
+        archetypeCategory: npc.archetypeSubtitle ?? archetype[language].category,
+        profileMotto: npc.profileMotto ?? profile.motto,
+        profileTraits: npc.profileTraits ?? profile.traits,
         frequencyTier: frequency.tier,
         archetypeChancePercent: frequency.chance,
-        behaviorMatrix: getBehavior(archetype, language),
+        behaviorMatrix: npc.behavior ?? getBehavior(archetype, language),
         gmNotes: npc.notes,
         createdAt: npc.createdAt,
       };

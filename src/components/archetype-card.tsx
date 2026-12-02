@@ -8,11 +8,17 @@ export function ArchetypeCard({
   language,
   actionLabel,
   onPress,
+  titleOverride,
+  categoryOverride,
+  profileOverride,
 }: {
   archetype: Archetype;
   language: Language;
   actionLabel: string;
   onPress: () => void;
+  titleOverride?: string;
+  categoryOverride?: string;
+  profileOverride?: string;
 }) {
   const { palette } = useApp();
   const title = archetype[language];
@@ -23,9 +29,9 @@ export function ArchetypeCard({
       <View style={styles.topLine}>
         <Text style={[styles.frequency, { color: palette.badgeText }]}>{frequency.tier} · {frequency.chance}%</Text>
       </View>
-      <Text style={[styles.title, { color: palette.text }]}>{title.title}</Text>
-      <Text style={[styles.category, { color: palette.accentLight }]}>{title.category}</Text>
-      <Text style={[styles.profile, { color: palette.muted }]} numberOfLines={3}>{profile.motto}</Text>
+      <Text style={[styles.title, { color: palette.text }]}>{titleOverride ?? title.title}</Text>
+      <Text style={[styles.category, { color: palette.accentLight }]}>{categoryOverride ?? title.category}</Text>
+      <Text style={[styles.profile, { color: palette.muted }]} numberOfLines={3}>{profileOverride ?? profile.motto}</Text>
       <Pressable
         accessibilityRole="button"
         onPress={onPress}

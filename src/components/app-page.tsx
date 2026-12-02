@@ -35,7 +35,6 @@ export function AppPage({ children }: PropsWithChildren) {
         </View>
         {themeError && <Text accessibilityRole="alert" style={{ color: palette.red, fontSize: 11, marginBottom: 12 }}>{t.themePreferenceError} {themeError}</Text>}
         {children}
-        <View style={styles.footer}><Text style={[styles.footerText, { color: palette.muted }]}>{t.archetypeCount}</Text></View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -53,6 +52,4 @@ const styles = StyleSheet.create({
   controlButton: { width: 40, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 10, borderWidth: 1 },
   controlText: { fontWeight: '800', fontSize: 12 },
   disabledControl: { opacity: 0.5 },
-  footer: { alignItems: 'center', paddingTop: 18, paddingBottom: 6 },
-  footerText: { fontSize: 10, letterSpacing: 0.8, textTransform: 'uppercase' },
 });

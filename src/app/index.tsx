@@ -1,12 +1,11 @@
 import { useRouter } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 
-import { ArchetypeCard, BehaviorBlock } from '@/components/archetype-card';
 import { AppPage } from '@/components/app-page';
 import { AppButton, Field, Panel, SectionHeading } from '@/components/ui';
 import { copy } from '@/constants/app-copy';
 import { useApp } from '@/context/app-context';
-import { getArchetype, getBehavior, getProfile, getRandomArchetype, temperamentColors } from '@/data/archetypes';
+import { getArchetype, getBehavior, getProfile, getRandomArchetype } from '@/data/archetypes';
 
 const names = ['Vance Sterling', 'Kaelen Drake', 'Evelyn Thorne', 'Roderick Cross', 'Aria Vance', 'Jax Mercer', 'Aurelia Frost', 'Dante Black', 'Soren Nightshade', 'Celeste Vesper'];
 const roles = ['Capitão / Comandante', 'Investigador / Detetive', 'Mercador / Fixer', 'Estrategista / Vizir', 'Infiltrador / Espião', 'Cientista / Erudito', 'Diplomata / Embaixador', 'Navegador / Piloto'];
@@ -16,9 +15,17 @@ export default function GeneratorScreen() {
   const { language, draft, updateDraft, saveNpc, copyMarkdown, loadingSaved, palette } = useApp();
   const t = copy[language];
   const archetype = getArchetype(draft.archetypeId);
-  const title = archetype[language];
+  const archetypeText = archetype[language];
   const profile = getProfile(archetype, language);
-  const behavior = getBehavior(archetype, language);
+  const behavior = draft.behavior ?? getBehavior(archetype, language);
+  const behaviorFields = [
+    { key: 'encounter', label: t.encounter },
+    { key: 'betrayal', label: t.betrayal },
+    { key: 'pressure', label: t.pressure },
+    { key: 'bribe', label: t.bribe },
+    { key: 'secretGoal', label: t.motivation },
+    { key: 'roleplayTip', label: t.roleplay },
+  ] as const;
 
   const randomize = () => {
     const selected = getRandomArchetype();
@@ -28,6 +35,11 @@ export default function GeneratorScreen() {
       role: pick(roles),
       archetypeId: selected.id,
       notes: '',
+      behavior: undefined,
+      archetypeTitle: undefined,
+      archetypeSubtitle: undefined,
+      profileMotto: undefined,
+      profileTraits: undefined,
     });
   };
 
@@ -43,40 +55,63 @@ export default function GeneratorScreen() {
     <AppPage>
       <Panel>
         <SectionHeading title={t.parameters} />
-        <View style={{ marginBottom: 13 }}>
-          <AppButton label={`🎲  ${t.randomize}`} onPress={randomize} secondary />
+        <View style={{ flexDirection: 'row', gap: 9, marginBottom: 13 }}>
+          <View style={{ flex: 1 }}>
+            <AppButton label={t.randomize} onPress={randomize} secondary />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppButton label={t.chooseArchetype} onPress={() => router.navigate('/explore')} secondary />
+          </View>
         </View>
         <Field label={t.name} value={draft.name} onChangeText={(name) => updateDraft({ name })} placeholder={t.namePlaceholder} returnKeyType="next" />
         <Field label={t.role} value={draft.role} onChangeText={(role) => updateDraft({ role })} placeholder={t.rolePlaceholder} returnKeyType="next" />
-        <Text style={{ color: palette.muted, fontSize: 12, fontWeight: '700', marginBottom: 7 }}>{t.archetype}</Text>
-        <ArchetypeCard
-          archetype={archetype}
-          language={language}
-          actionLabel={t.chooseArchetype}
-          onPress={() => router.navigate('/explore')}
+        <SectionHeading title={t.archetype} />
+        <Field
+          label={t.archetypeTitle}
+          value={draft.archetypeTitle ?? archetypeText.title}
+          onChangeText={(archetypeTitle) => updateDraft({ archetypeTitle })}
         />
-        <Field value={draft.notes} onChangeText={(notes) => updateDraft({ notes })} placeholder={t.notesPlaceholder} multiline />
-      </Panel>
-
-      <Panel style={{ borderColor: temperamentColors[archetype.temperament] }}>
-        <View style={{ borderBottomWidth: 1, borderBottomColor: palette.border, paddingBottom: 13, marginBottom: 14 }}>
-          <Text style={{ color: palette.text, fontSize: 23, fontWeight: '900' }}>{draft.name.trim() || 'NPC'}</Text>
-          <Text style={{ color: palette.accentLight, fontSize: 16, fontWeight: '800', marginTop: 3 }}>{title.title}</Text>
-          <Text style={{ color: palette.muted, fontSize: 12, marginTop: 5 }}>{draft.role || title.category} · {title.category}</Text>
-        </View>
-        <Text style={{ color: palette.accentLight, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', marginBottom: 7 }}>{t.profile}</Text>
-        <Text style={{ color: palette.body, fontSize: 12, lineHeight: 19, marginBottom: 5 }}>{profile.motto}</Text>
-        <Text style={{ color: palette.muted, fontSize: 11, lineHeight: 17, marginBottom: 16 }}>{t.traits}: {profile.traits}</Text>
+        <Field
+          label={t.archetypeSubtitle}
+          value={draft.archetypeSubtitle ?? archetypeText.category}
+          onChangeText={(archetypeSubtitle) => updateDraft({ archetypeSubtitle })}
+        />
+        <SectionHeading title={t.profile} />
+        <Field
+          label={t.profileMotto}
+          value={draft.profileMotto ?? profile.motto}
+          onChangeText={(profileMotto) => updateDraft({ profileMotto })}
+          multiline
+        />
+        <Field
+          label={t.traits}
+          value={draft.profileTraits ?? profile.traits}
+          onChangeText={(profileTraits) => updateDraft({ profileTraits })}
+          multiline
+        />
         <SectionHeading title={t.matrix} />
-        <BehaviorBlock title={`🤝  ${t.encounter}`} text={behavior.encounter} />
-        <BehaviorBlock title={`🗡️  ${t.betrayal}`} text={behavior.betrayal} color={palette.red} />
-        <BehaviorBlock title={`🔥  ${t.pressure}`} text={behavior.pressure} color={palette.blue} />
-        <BehaviorBlock title={`💰  ${t.bribe}`} text={behavior.bribe} color={palette.green} />
-        <BehaviorBlock title={`🔮  ${t.motivation}`} text={behavior.secretGoal} />
-        <BehaviorBlock title={`🎭  ${t.roleplay}`} text={behavior.roleplayTip} color={palette.muted} />
-        <AppButton label={`📋  ${t.copy}`} onPress={() => void copyMarkdown()} secondary />
-        <View style={{ marginTop: 10 }}>
-          <AppButton label={`📜  ${t.save}`} onPress={() => void save()} disabled={loadingSaved} />
+        {behaviorFields.map(({ key, label }) => (
+          <Field
+            key={key}
+            label={label}
+            value={behavior[key]}
+            onChangeText={(text) => updateDraft({ behavior: { ...behavior, [key]: text } })}
+            multiline
+          />
+        ))}
+        {draft.behavior && (
+          <View style={{ marginBottom: 13 }}>
+            <AppButton label={t.resetBehavior} onPress={() => updateDraft({ behavior: undefined })} secondary compact />
+          </View>
+        )}
+        <Field value={draft.notes} onChangeText={(notes) => updateDraft({ notes })} placeholder={t.notesPlaceholder} multiline />
+        <View style={{ flexDirection: 'row', gap: 9 }}>
+          <View style={{ flex: 1 }}>
+            <AppButton label={t.copy} onPress={() => void copyMarkdown()} secondary />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppButton label={t.save} onPress={() => void save()} disabled={loadingSaved} />
+          </View>
         </View>
         {loadingSaved && <Text style={{ color: palette.muted, fontSize: 11, textAlign: 'center', marginTop: 9 }}>{t.loading}</Text>}
       </Panel>
