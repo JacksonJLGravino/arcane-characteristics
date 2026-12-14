@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, Text, View } from 'react-native';
 
 import { ArchetypeCard } from '@/components/archetype-card';
@@ -19,8 +19,28 @@ export default function SavedScreen() {
   const [editDraft, setEditDraft] = useState<NpcDraft | null>(null);
   const [choosingArchetype, setChoosingArchetype] = useState(false);
   const [archetypeSearch, setArchetypeSearch] = useState('');
+  const [savedSearch, setSavedSearch] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
   const t = copy[language];
+  const filteredSavedNpcs = useMemo(() => {
+    const query = savedSearch.trim().toLocaleLowerCase(language === 'pt' ? 'pt-BR' : 'en');
+    if (!query) return savedNpcs;
+
+    return savedNpcs.filter((npc) => {
+      const archetype = getArchetype(npc.archetypeId);
+      const searchableText = [
+        npc.name,
+        npc.role,
+        npc.archetypeTitle ?? archetype[language].title,
+        npc.archetypeSubtitle ?? archetype[language].category,
+        npc.profileMotto,
+        npc.profileTraits,
+        npc.notes,
+      ].join(' ').toLocaleLowerCase(language === 'pt' ? 'pt-BR' : 'en');
+
+      return searchableText.includes(query);
+    });
+  }, [language, savedNpcs, savedSearch]);
   const filteredArchetypes = ARCHETYPES.filter((archetype) => {
     const title = archetype[language];
     const profile = getProfile(archetype, language);
@@ -122,11 +142,22 @@ export default function SavedScreen() {
 
   return (
     <AppPage>
-      <Panel>
-        <SectionHeading title={t.savedTitle} accessory={<Text style={{ color: palette.accentLight, fontWeight: '900' }}>{savedNpcs.length}</Text>} />
-        <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18, marginBottom: 14 }}>{t.savedDescription}</Text>
+      <View style={{ marginBottom: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          <Text style={{ color: palette.text, fontSize: 22, fontWeight: '900' }}>{t.savedTitle}</Text>
+          <Text style={{ color: palette.accentLight, fontSize: 18, fontWeight: '800' }}>{filteredSavedNpcs.length}</Text>
+        </View>
+        {savedNpcs.length > 0 && (
+          <Field
+            value={savedSearch}
+            onChangeText={setSavedSearch}
+            placeholder={t.savedSearch}
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+          />
+        )}
         {storageError && <Text accessibilityRole="alert" style={{ color: palette.red, fontSize: 12, marginBottom: 12 }}>{storageError}</Text>}
-      </Panel>
+      </View>
       {loadingSaved ? (
         <Panel><Text style={{ color: palette.muted, textAlign: 'center', paddingVertical: 8 }}>{t.loading}</Text></Panel>
       ) : savedNpcs.length === 0 ? (
@@ -135,7 +166,9 @@ export default function SavedScreen() {
           <Text style={{ color: palette.muted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginBottom: 16 }}>{t.emptyDescription}</Text>
           <AppButton label={t.createFirst} onPress={() => router.navigate('/')} />
         </Panel>
-      ) : savedNpcs.map((npc) => {
+      ) : filteredSavedNpcs.length === 0 ? (
+        <Panel><Text style={{ color: palette.muted, textAlign: 'center', paddingVertical: 8 }}>{t.noSavedResults}</Text></Panel>
+      ) : filteredSavedNpcs.map((npc) => {
         const archetype = getArchetype(npc.archetypeId);
         const date = new Date(npc.createdAt).toLocaleDateString(language === 'pt' ? 'pt-BR' : 'en-US');
         const isExpanded = expandedNpcId === npc.id;
@@ -145,11 +178,13 @@ export default function SavedScreen() {
               <>
                 <NpcSheet npc={npc} />
                 <Text style={{ color: palette.muted, fontSize: 10, marginBottom: 12 }}>{date}</Text>
-                <AppButton
-                  label={t.edit}
-                  onPress={() => openEditor(npc)}
-                  secondary
-                />
+                <View style={{ marginBottom: 10 }}>
+                  <AppButton
+                    label={t.edit}
+                    onPress={() => openEditor(npc)}
+                    secondary
+                  />
+                </View>
               </>
             ) : (
               <>
@@ -176,8 +211,8 @@ export default function SavedScreen() {
               />
             </View>
             <View style={{ flexDirection: 'row', gap: 9 }}>
-              <View style={{ flex: 1 }}><AppButton label={`📋  ${t.share}`} onPress={() => void copyMarkdown(npc)} secondary compact /></View>
-              <View style={{ flex: 1 }}><AppButton label={`🗑  ${t.delete}`} onPress={() => confirmDelete(npc.id, npc.name)} secondary compact /></View>
+              <View style={{ flex: 1 }}><AppButton label={t.share} onPress={() => void copyMarkdown(npc)} secondary compact /></View>
+              <View style={{ flex: 1 }}><AppButton label={t.delete} onPress={() => confirmDelete(npc.id, npc.name)} secondary compact danger /></View>
             </View>
           </Panel>
         );

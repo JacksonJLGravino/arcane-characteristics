@@ -35,12 +35,12 @@ export function NpcSheet({
       <Text style={{ color: palette.body, fontSize: 12, lineHeight: 19, marginBottom: 5 }}>{motto}</Text>
       <Text style={{ color: palette.muted, fontSize: 11, lineHeight: 17, marginBottom: 16 }}>{t.traits}: {traits}</Text>
       <SectionHeading title={t.matrix} />
-      <BehaviorBlock title={`🤝  ${t.encounter}`} text={behavior.encounter} />
-      <BehaviorBlock title={`🗡️  ${t.betrayal}`} text={behavior.betrayal} color={palette.red} />
-      <BehaviorBlock title={`🔥  ${t.pressure}`} text={behavior.pressure} color={palette.blue} />
-      <BehaviorBlock title={`💰  ${t.bribe}`} text={behavior.bribe} color={palette.green} />
-      <BehaviorBlock title={`🔮  ${t.motivation}`} text={behavior.secretGoal} />
-      <BehaviorBlock title={`🎭  ${t.roleplay}`} text={behavior.roleplayTip} color={palette.muted} />
+      <BehaviorBlock title={t.encounter} text={behavior.encounter} />
+      <BehaviorBlock title={t.betrayal} text={behavior.betrayal} color={palette.red} />
+      <BehaviorBlock title={t.pressure} text={behavior.pressure} color={palette.blue} />
+      <BehaviorBlock title={t.bribe} text={behavior.bribe} color={palette.green} />
+      <BehaviorBlock title={t.motivation} text={behavior.secretGoal} />
+      <BehaviorBlock title={t.roleplay} text={behavior.roleplayTip} color={palette.muted} />
       {npc.notes.trim() ? (
         <>
           <Text style={{ color: palette.accentLight, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', marginBottom: 7 }}>{t.notes}</Text>

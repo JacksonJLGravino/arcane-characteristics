@@ -40,12 +40,14 @@ export function AppButton({
   secondary = false,
   compact = false,
   disabled = false,
+  danger = false,
 }: {
   label: string;
   onPress: () => void;
   secondary?: boolean;
   compact?: boolean;
   disabled?: boolean;
+  danger?: boolean;
 }) {
   const { palette } = useApp();
   return (
@@ -55,12 +57,12 @@ export function AppButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: secondary ? palette.input : palette.accent, borderColor: secondary ? palette.border : palette.accent },
+        { backgroundColor: secondary ? palette.input : palette.accent, borderColor: danger ? palette.red : secondary ? palette.border : palette.accent },
         compact && styles.compactButton,
         disabled && styles.disabledButton,
         pressed && !disabled && styles.pressed,
       ]}>
-      <Text style={[styles.buttonText, { color: secondary ? palette.text : palette.primaryText }]}>{label}</Text>
+      <Text style={[styles.buttonText, { color: danger ? palette.red : secondary ? palette.text : palette.primaryText }]}>{label}</Text>
     </Pressable>
   );
 }
