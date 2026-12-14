@@ -6,9 +6,9 @@ import { AppButton, Field, Panel, SectionHeading } from '@/components/ui';
 import { copy } from '@/constants/app-copy';
 import { useApp } from '@/context/app-context';
 import { getArchetype, getBehavior, getProfile, getRandomArchetype } from '@/data/archetypes';
+import { NPC_ROLES } from '@/data/npc-roles';
 
 const names = ['Vance Sterling', 'Kaelen Drake', 'Evelyn Thorne', 'Roderick Cross', 'Aria Vance', 'Jax Mercer', 'Aurelia Frost', 'Dante Black', 'Soren Nightshade', 'Celeste Vesper'];
-const roles = ['Capitão / Comandante', 'Investigador / Detetive', 'Mercador / Fixer', 'Estrategista / Vizir', 'Infiltrador / Espião', 'Cientista / Erudito', 'Diplomata / Embaixador', 'Navegador / Piloto'];
 
 export default function GeneratorScreen() {
   const router = useRouter();
@@ -32,7 +32,7 @@ export default function GeneratorScreen() {
     const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
     updateDraft({
       name: pick(names),
-      role: pick(roles),
+      role: pick(NPC_ROLES[language]),
       archetypeId: selected.id,
       notes: '',
       behavior: undefined,
@@ -67,23 +67,27 @@ export default function GeneratorScreen() {
         <Field label={t.role} value={draft.role} onChangeText={(role) => updateDraft({ role })} placeholder={t.rolePlaceholder} returnKeyType="next" />
         <SectionHeading title={t.archetype} />
         <Field
+          key={`${draft.archetypeId}-title`}
           label={t.archetypeTitle}
           value={draft.archetypeTitle ?? archetypeText.title}
           onChangeText={(archetypeTitle) => updateDraft({ archetypeTitle })}
         />
         <Field
+          key={`${draft.archetypeId}-subtitle`}
           label={t.archetypeSubtitle}
           value={draft.archetypeSubtitle ?? archetypeText.category}
           onChangeText={(archetypeSubtitle) => updateDraft({ archetypeSubtitle })}
         />
         <SectionHeading title={t.profile} />
         <Field
+          key={`${draft.archetypeId}-profile`}
           label={t.profileMotto}
           value={draft.profileMotto ?? profile.motto}
           onChangeText={(profileMotto) => updateDraft({ profileMotto })}
           multiline
         />
         <Field
+          key={`${draft.archetypeId}-traits`}
           label={t.traits}
           value={draft.profileTraits ?? profile.traits}
           onChangeText={(profileTraits) => updateDraft({ profileTraits })}
@@ -92,7 +96,7 @@ export default function GeneratorScreen() {
         <SectionHeading title={t.matrix} />
         {behaviorFields.map(({ key, label }) => (
           <Field
-            key={key}
+            key={`${draft.archetypeId}-${key}`}
             label={label}
             value={behavior[key]}
             onChangeText={(text) => updateDraft({ behavior: { ...behavior, [key]: text } })}

@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setStringAsync } from 'expo-clipboard';
 import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
-import { Alert, Share } from 'react-native';
+import { Alert } from 'react-native';
 
 import { copy } from '@/constants/app-copy';
 import { getPalette, ThemeMode } from '@/constants/palette';
 import { getArchetype, getBehavior, getFrequency, getProfile, Language } from '@/data/archetypes';
+import { localizeNpcRole } from '@/data/npc-roles';
 import { NpcDraft, SavedNpc } from '@/types/npc';
 
 const STORAGE_KEY = 'arcane-characteristics:npcs:v1';
@@ -32,10 +33,10 @@ type AppContextValue = {
   savedNpcs: SavedNpc[];
   loadingSaved: boolean;
   storageError: string | null;
-  saveNpc: () => Promise<void>;
+  saveNpc: (npc?: NpcDraft) => Promise<boolean>;
+  updateSavedNpc: (id: string, npc: NpcDraft) => Promise<boolean>;
   deleteNpc: (id: string) => Promise<void>;
   copyMarkdown: (npc?: NpcDraft) => Promise<void>;
-  shareJson: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -123,9 +124,8 @@ export function AppProvider({ children }: PropsWithChildren) {
   const selectArchetype = (id: string) => setDraft((current) => ({
     ...current,
     archetypeId: id,
-    ...(id !== current.archetypeId ? {
-      behavior: undefined,
-    } : {}),
+    role: localizeNpcRole(current.role, language),
+    behavior: undefined,
     archetypeTitle: undefined,
     archetypeSubtitle: undefined,
     profileMotto: undefined,
@@ -158,14 +158,26 @@ export function AppProvider({ children }: PropsWithChildren) {
     }
   };
 
-  const saveNpc = async () => {
+  const saveNpc = async (npc = draft) => {
     const next: SavedNpc[] = [
-      { ...draft, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, createdAt: new Date().toISOString() },
+      { ...npc, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, createdAt: new Date().toISOString() },
       ...savedNpcs,
     ];
-    if (await persist(next)) {
-      Alert.alert(language === 'pt' ? 'NPC salvo' : 'NPC saved', language === 'pt' ? 'A ficha foi adicionada à sua biblioteca.' : 'The sheet was added to your library.');
+    if (!await persist(next)) return false;
+    Alert.alert(language === 'pt' ? 'NPC salvo' : 'NPC saved', language === 'pt' ? 'A ficha foi adicionada à sua biblioteca.' : 'The sheet was added to your library.');
+    return true;
+  };
+
+  const updateSavedNpc = async (id: string, npc: NpcDraft) => {
+    const existing = savedNpcs.find((item) => item.id === id);
+    if (!existing) {
+      Alert.alert(language === 'pt' ? 'Falha ao atualizar' : 'Update failed', copy[language].npcNotFound);
+      return false;
     }
+    const next = savedNpcs.map((item) => item.id === id ? { ...existing, ...npc } : item);
+    if (!await persist(next)) return false;
+    Alert.alert(copy[language].npcUpdated, copy[language].npcUpdatedMessage);
+    return true;
   };
 
   const deleteNpc = async (id: string) => {
@@ -203,35 +215,6 @@ export function AppProvider({ children }: PropsWithChildren) {
     Alert.alert(isPt ? 'Ficha copiada' : 'Sheet copied', isPt ? 'Markdown copiado para a área de transferência.' : 'Markdown copied to the clipboard.');
   };
 
-  const shareJson = async () => {
-    const data = savedNpcs.map((npc) => {
-      const archetype = getArchetype(npc.archetypeId);
-      const profile = getProfile(archetype, language);
-      const frequency = getFrequency(archetype.weight, language);
-      return {
-        id: npc.id,
-        name: npc.name,
-        role: npc.role,
-        archetypeId: npc.archetypeId,
-        archetypeTitle: npc.archetypeTitle ?? archetype[language].title,
-        archetypeCategory: npc.archetypeSubtitle ?? archetype[language].category,
-        profileMotto: npc.profileMotto ?? profile.motto,
-        profileTraits: npc.profileTraits ?? profile.traits,
-        frequencyTier: frequency.tier,
-        archetypeChancePercent: frequency.chance,
-        behaviorMatrix: npc.behavior ?? getBehavior(archetype, language),
-        gmNotes: npc.notes,
-        createdAt: npc.createdAt,
-      };
-    });
-    try {
-      await Share.share({ title: 'Arcane Characteris NPCs', message: JSON.stringify(data, null, 2) });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Erro desconhecido.';
-      Alert.alert('Falha ao compartilhar', message);
-    }
-  };
-
   const value: AppContextValue = {
     language,
     toggleLanguage: () => setLanguage((current) => current === 'pt' ? 'en' : 'pt'),
@@ -247,9 +230,9 @@ export function AppProvider({ children }: PropsWithChildren) {
     loadingSaved,
     storageError,
     saveNpc,
+    updateSavedNpc,
     deleteNpc,
     copyMarkdown,
-    shareJson,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
