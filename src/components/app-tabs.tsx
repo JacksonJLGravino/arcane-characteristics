@@ -31,8 +31,8 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="saved">
         <NativeTabs.Trigger.Label>{t.saved}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
+          sf={{ default: 'bookmark', selected: 'bookmark.fill' }}
+          md="bookmark"
         />
       </NativeTabs.Trigger>
     </NativeTabs>
